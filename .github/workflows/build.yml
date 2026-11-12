@@ -111,12 +111,17 @@ jobs:
         working-directory: parabel
         run: fxsdk build-cg
 
+      # ---------- Spiel MYTHOS (ASCII-Kampfspiel, nutzt den PARABEL-Generator) ----------
+      - name: MYTHOS bauen
+        working-directory: mythos
+        run: fxsdk build-cg
+
       # Alle fertigen Add-ins in einem Download (ohne Ordner, direkt die .g3a-Dateien)
       - name: Add-ins einsammeln
         if: always()
         run: |
           mkdir -p ergebnis
-          cp -v QUADFKT.g3a masche/MASCHE.g3a ringpfad/RINGPFAD.g3a parabel/PARABEL.g3a ergebnis/ 2>&1 || true
+          cp -v QUADFKT.g3a masche/MASCHE.g3a ringpfad/RINGPFAD.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a ergebnis/ 2>&1 || true
 
       - name: Ergebnis bereitstellen
         if: always()
