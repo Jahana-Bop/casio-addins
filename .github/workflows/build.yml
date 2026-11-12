@@ -46,6 +46,28 @@ jobs:
       - name: Suchpfad setzen
         run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+      # Neuere fx-CG50 (z.B. mit OS 3.81) haben eine geaenderte Display-Hardware.
+      # Das normale gint bekommt dort kein Bild aufs Display (schwarzer Bildschirm).
+      # Darum: gint auf einem festen Stand bauen und nur die Display-Datei r61524.c
+      # durch die korrigierte Fassung aus gint-Commit 27000967 ersetzen
+      # (gleiches Vorgehen wie bei PythonExtra-CG50, dort auf OS 3.81 getestet).
+      - name: gint mit Display-Fix fuer neue fx-CG50 bauen
+        run: |
+          BASE=badbd0fd2bd8ac796fd55d49b93691741bd8a139
+          FIX=27000967d72d16f92ab54e7a10c7505ef85e2e85
+          rm -rf /tmp/gint
+          git clone https://git.planet-casio.com/Lephenixnoir/gint.git /tmp/gint
+          cd /tmp/gint
+          echo "Display-Fix:"; git log -1 --format='%H %ad %s' "$FIX"
+          echo "Zweige mit dem Fix:"; git branch -r --contains "$FIX" || true
+          git checkout --detach "$BASE"
+          git diff "$FIX^" "$FIX" -- src/r61524/r61524.c > /tmp/display.patch
+          git apply --check /tmp/display.patch
+          git apply /tmp/display.patch
+          grep -n 'version == 50 || version == 82' src/r61524/r61524.c
+          fxsdk build-cg
+          fxsdk build-cg install
+
       # Tests des Rechenkerns am PC (Aufgaben vom Arbeitsblatt).
       # Ein Fehler hier stoppt den Bau nicht, steht aber rot im Protokoll.
       - name: Rechenkern testen
