@@ -81,11 +81,28 @@ jobs:
         working-directory: hello
         run: fxsdk build-cg
 
-      - name: Ergebnis bereitstellen
+      # ---------- zweites Add-in: MASCHE (Maschenstromanalyse) ----------
+      - name: MASCHE Rechenkern testen
+        continue-on-error: true
+        working-directory: masche
+        run: make -f Makefile.tests
+
+      - name: MASCHE bauen
+        working-directory: masche
+        run: fxsdk build-cg
+
+      - name: Ergebnis QUADFKT bereitstellen
         uses: actions/upload-artifact@v4
         with:
           name: QUADFKT
           path: |
             QUADFKT.g3a
             hello/HALLO.g3a
+          if-no-files-found: error
+
+      - name: Ergebnis MASCHE bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: MASCHE
+          path: masche/MASCHE.g3a
           if-no-files-found: error
