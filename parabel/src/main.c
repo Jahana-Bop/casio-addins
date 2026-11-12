@@ -8,6 +8,7 @@
 #include <gint/gint.h>
 #include <gint/bfile.h>
 #include <stdint.h>
+#include <stddef.h>
 #include <string.h>
 #include "mathcore.h"
 
@@ -42,8 +43,10 @@ typedef struct {
     int magic, version;
     int hs[2][3];         /* [Modus][Schwierigkeit] */
     int played, solved;
+    int stars[NLESSON];   /* beste Sterne je Lektion (ab Version 2) */
 } msave_t;
 #define MSAVE_MAGIC 0x50415242
+#define MSAVE_V1_SIZE ((int)offsetof(msave_t, stars))
 static msave_t SAV;
 
 static void savepath(uint16_t *p)
@@ -73,9 +76,14 @@ static int do_load(void)
     savepath(p);
     int fd = BFile_Open(p, 1 /* nur lesen */);
     if (fd < 0) return -1;
+    memset(&t, 0, sizeof t);
     int r = BFile_Read(fd, &t, sizeof t, 0);
     BFile_Close(fd);
-    if (r != (int)sizeof t || t.magic != MSAVE_MAGIC || t.version != 1) return -2;
+    if (t.magic != MSAVE_MAGIC) return -2;
+    if (t.version == 1 && r >= MSAVE_V1_SIZE) {          /* alter Spielstand ohne Sterne */
+        memset(t.stars, 0, sizeof t.stars);
+        t.version = 2;
+    } else if (t.version != 2 || r != (int)sizeof t) return -2;
     SAV = t;
     return 0;
 }
@@ -84,7 +92,7 @@ static void load_scores(void)
 {
     memset(&SAV, 0, sizeof SAV);
     SAV.magic = MSAVE_MAGIC;
-    SAV.version = 1;
+    SAV.version = 2;
     gint_world_switch(GINT_CALL(do_load));
 }
 
@@ -471,6 +479,393 @@ static void play(int mode, int diff, int topic)
     }
 }
 
+/* =====================================================================
+ * Lernmodus: Schritt fuer Schritt selbst rechnen, mit Tipps und Merkkasten
+ * ===================================================================== */
+static lesson_t LES;
+#define MAXWAY 40
+static char WAY[MAXWAY][QL];   /* bisheriger Rechenweg */
+static int NWAY;
+
+static void way_add(const char *s)
+{
+    if (NWAY == MAXWAY) { memmove(WAY[0], WAY[1], (MAXWAY - 1) * QL); NWAY--; }
+    strncpy(WAY[NWAY], s, QL - 1);
+    WAY[NWAY][QL - 1] = 0;
+    NWAY++;
+}
+
+/* Textseite zum Blaettern (Merkkasten, Rechenweg) */
+static void text_screen(const char *ttl, char (*lines)[QL], int n, const char *foot)
+{
+    int top = 0;
+    for (;;) {
+        int y0 = LH + 8;
+        int vis = (DHEIGHT - y0 - LH - 4) / LH;
+        if (top > n - vis) top = n - vis;
+        if (top < 0) top = 0;
+        dclear(C_WHITE);
+        title(ttl);
+        for (int i = top; i < n && i < top + vis; i++) dtext(8, y0 + (i - top) * LH, C_BLACK, lines[i]);
+        if (top > 0) dtext(DWIDTH - 14, y0, COL_INFO, "^");
+        if (top + vis < n) dtext(DWIDTH - 14, y0 + (vis - 1) * LH, COL_INFO, "v");
+        hint(foot);
+        dupdate();
+        int k = wait_key();
+        if (k == KEY_UP) top--;
+        else if (k == KEY_DOWN) top++;
+        else if (k == KEY_EXE || k == KEY_EXIT || k == KEY_F3) return;
+    }
+}
+
+static void message(const char *ttl, const char *l1, const char *l2)
+{
+    dclear(C_WHITE);
+    title(ttl);
+    if (l1) dtext(8, LH + 14, C_BLACK, l1);
+    if (l2) dtext(8, LH + 30, C_BLACK, l2);
+    hint("EXE: weiter");
+    dupdate();
+    for (;;) {
+        int k = wait_key();
+        if (k == KEY_EXE || k == KEY_EXIT) return;
+    }
+}
+
+static int confirm(const char *q)
+{
+    int x0 = 40, y0 = 70, x1 = DWIDTH - 40, y1 = 140;
+    drect_border(x0, y0, x1, y1, C_WHITE, 2, COL_HEAD);
+    dtext(x0 + 12, y0 + 12, C_BLACK, q);
+    dtext(x0 + 12, y0 + 40, COL_INFO, "EXE: ja       EXIT: nein");
+    dupdate();
+    for (;;) {
+        int k = wait_key();
+        if (k == KEY_EXE) return 1;
+        if (k == KEY_EXIT) return 0;
+    }
+}
+
+/* Gemeinsame Eingabe fuer Zahlenfelder. Rueckgabe 1, wenn EXE gedrueckt wurde */
+static int edit_key(inp_t *in, int nfields, int k)
+{
+    char *b = in->buf[in->cur];
+    size_t l = strlen(b);
+    int dg = keydigit(k);
+    if (dg >= 0) { if (l < 12) { b[l] = (char)('0' + dg); b[l + 1] = 0; } }
+    else if (k == KEY_DOT) { if (l < 12 && !strchr(b, '.')) strcat(b, "."); }
+    else if (k == KEY_NEG || k == KEY_MINUS) {
+        if (b[0] == '-') memmove(b, b + 1, l);
+        else if (l < 12) { memmove(b + 1, b, l + 1); b[0] = '-'; }
+    }
+    else if (k == KEY_DEL) { if (l) b[l - 1] = 0; }
+    else if (k == KEY_ACON) { b[0] = 0; }
+    else if (k == KEY_UP || k == KEY_LEFT) { if (in->cur > 0) in->cur--; }
+    else if (k == KEY_DOWN || k == KEY_RIGHT) { if (in->cur < nfields - 1) in->cur++; }
+    else if (k == KEY_EXE) return 1;
+    return 0;
+}
+
+static void draw_fields(const inp_t *in, char lab[][12], int n, int y)
+{
+    int rowh = LH + 6, fw = (DWIDTH - 6) / n;
+    char s[20];
+    for (int i = 0; i < n; i++) {
+        int x = 4 + i * fw;
+        s[0] = 0; strcat(s, lab[i]); strcat(s, "=");
+        dtext(x, y + 5, C_BLACK, s);
+        int bx = x + textw(s) + 3, bx2 = x + fw - 8;
+        drect_border(bx, y, bx2, y + rowh, i == in->cur ? COL_HL : C_WHITE, 1, i == in->cur ? COL_HEAD : COL_INFO);
+        dtext(bx + 3, y + 5, C_BLACK, in->buf[i]);
+        if (i == in->cur) {
+            int cx = bx + 3 + textw(in->buf[i]);
+            drect(cx + 1, y + 3, cx + 2, y + rowh - 3, C_BLACK);
+        }
+    }
+}
+
+static void draw_lesson(const lesson_t *L, int si, const inp_t *in, const char *msg, int msgcol, int hints)
+{
+    const lstep_t *s = &L->st[si];
+    char t[64];
+    dclear(C_WHITE);
+    title(LESSON_NAME[L->id]);
+    t[0] = 0; strcat(t, "Schritt "); cat_i(t, si + 1); strcat(t, "/"); cat_i(t, L->nsteps);
+    dtext_opt(DWIDTH - 5, 2 + (LH - FH) / 2, C_WHITE, C_NONE, DTEXT_RIGHT, DTEXT_TOP, t, -1);
+
+    int y = LH + 6;
+    for (int i = 0; i < L->ntask; i++) { dtext(5, y, COL_HEAD, L->task[i]); y += LH; }
+    y += 3;
+
+    /* von unten nach oben aufbauen */
+    int keys_y = DHEIGHT - LH - 1;
+    int msg_y = keys_y - LH - 1;
+    int in_h = s->type == Q_MC ? s->nchoice * (LH + 3) : LH + 6;
+    int in_y = msg_y - in_h - 3;
+    int nh = hints < s->nhint ? hints : s->nhint;
+    int h_y = in_y - nh * LH - 2;
+    int i_y = h_y - s->ninstr * LH - 4;
+
+    /* Rechenweg (gruen hinterlegt), die letzten Zeilen */
+    drect(0, y, DWIDTH - 1, i_y - 4, C_RGB(28, 31, 28));
+    int wl = (i_y - 4 - y) / LH;
+    int first = NWAY - wl;
+    if (first < 0) first = 0;
+    for (int i = first; i < NWAY; i++) dtext(8, y + 1 + (i - first) * LH, COL_OK, WAY[i]);
+
+    for (int i = 0; i < s->ninstr; i++) dtext(5, i_y + i * LH, C_BLACK, s->instr[i]);
+    for (int i = 0; i < nh; i++) {
+        t[0] = 0; strcat(t, "> "); strncat(t, s->hint[i], 60);
+        dtext(5, h_y + i * LH, C_RGB(18, 9, 0), t);
+    }
+    if (s->type == Q_MC) {
+        for (int i = 0; i < s->nchoice; i++) {
+            int yy = in_y + i * (LH + 3);
+            drect(4, yy, 22, yy + LH, COL_FKEY);
+            t[0] = (char)('1' + i); t[1] = 0;
+            dtext(10, yy + 2, C_WHITE, t);
+            dtext(30, yy + 2, C_BLACK, s->choice[i]);
+        }
+    } else {
+        draw_fields(in, (char (*)[12])s->lab, s->nans, in_y);
+    }
+    if (msg) dtext(5, msg_y, msgcol, msg);
+    hint(s->type == Q_MC ? "1-3 waehlen  F1 Tipp  F2 Loesung  F3 Regel"
+                         : "EXE pruefen  F1 Tipp  F2 Loesung  F3 Regel");
+    dupdate();
+}
+
+/* Eine Lektion durchspielen. Rueckgabe: Sterne 1-3, oder 0 bei Abbruch */
+static int run_lesson(lesson_t *L)
+{
+    static char mbuf[QL];
+    int used_hint = 0, used_reveal = 0, wrong = 0;
+    const char *msg = "Los geht's! Rechne selbst, F1 gibt Tipps.";
+    int msgcol = COL_HEAD;
+    NWAY = 0;
+    for (int i = 0; i < L->nstart; i++) way_add(L->start[i]);
+
+    for (int si = 0; si < L->nsteps; si++) {
+        const lstep_t *s = &L->st[si];
+        inp_t in;
+        int hints = 0, tries = 0, revealed = 0;
+        memset(&in, 0, sizeof in);
+        for (;;) {
+            draw_lesson(L, si, &in, msg, msgcol, hints);
+            int k = wait_key();
+            int ok = -1;
+            if (k == KEY_EXIT) {
+                if (confirm("Lektion abbrechen?")) return 0;
+                continue;
+            }
+            if (k == KEY_F1) {
+                if (hints < s->nhint) { hints++; used_hint = 1; msg = NULL; }
+                else { msg = "Mehr Tipps gibt es nicht - F2 zeigt die Loesung."; msgcol = COL_INFO; }
+                continue;
+            }
+            if (k == KEY_F2) {
+                revealed = 1;
+                used_reveal = 1;
+                if (s->type == Q_NUM) {
+                    for (int i = 0; i < s->nans; i++) {
+                        char tmp[40];
+                        mq_fmt(s->ans[i], tmp);
+                        strncpy(in.buf[i], tmp, 15);
+                        in.buf[i][15] = 0;
+                    }
+                    msg = "Loesung eingetragen - schau sie an, dann EXE.";
+                } else {
+                    strcpy(mbuf, "Richtig ist ");
+                    size_t l = strlen(mbuf);
+                    mbuf[l] = (char)('1' + s->correct); mbuf[l + 1] = 0;
+                    strcat(mbuf, " - druecke diese Taste.");
+                    msg = mbuf;
+                }
+                msgcol = COL_HEAD;
+                continue;
+            }
+            if (k == KEY_F3) { text_screen("Merkkasten", L->rule, L->nrule, "EXE: zurueck"); continue; }
+
+            if (s->type == Q_MC) {
+                int c = k == KEY_1 ? 0 : (k == KEY_2 ? 1 : (k == KEY_3 ? 2 : -1));
+                if (c < 0 || c >= s->nchoice) continue;
+                ok = c == s->correct;
+            } else {
+                if (!edit_key(&in, s->nans, k)) { msg = NULL; continue; }
+                double v, given[3] = { 0, 0, 0 };
+                if (mq_parse(in.buf[in.cur], &v)) { msg = "Bitte eine Zahl eingeben (z.B. -2.5)"; msgcol = COL_RES; continue; }
+                if (in.cur < s->nans - 1) { in.cur++; msg = NULL; continue; }
+                int bad = -1;
+                for (int i = 0; i < s->nans; i++) if (mq_parse(in.buf[i], &given[i])) { bad = i; break; }
+                if (bad >= 0) { in.cur = bad; msg = "Ein Feld ist noch leer."; msgcol = COL_RES; continue; }
+                ok = ml_check(s, given);
+            }
+
+            if (ok == 1) {
+                for (int i = 0; i < s->ndone; i++) way_add(s->done[i]);
+                msg = revealed ? "Weiter geht's mit dem naechsten Schritt."
+                               : (tries == 0 ? "Richtig!" : "Jetzt stimmt's!");
+                msgcol = COL_OK;
+                break;
+            }
+            tries++;
+            wrong++;
+            if (tries >= 2 && hints == 0 && s->nhint) { hints = 1; used_hint = 1; }
+            msg = tries >= 2 ? "Noch nicht richtig - schau dir den Tipp an." : "Noch nicht richtig. Nochmal? (F1 = Tipp)";
+            msgcol = COL_RES;
+        }
+    }
+    int stars = 3 - used_hint - used_reveal - (wrong >= 3 ? 1 : 0);
+    return stars < 1 ? 1 : stars;
+}
+
+/* Medaille fuer die Sterne */
+static void medal(int cx, int cy, int r, int on)
+{
+    for (int dy = -r; dy <= r; dy++)
+        for (int dx = -r; dx <= r; dx++) {
+            int d = dx * dx + dy * dy;
+            if (d <= r * r && (on || d >= (r - 3) * (r - 3)))
+                dpixel(cx + dx, cy + dy, on ? C_RGB(31, 24, 2) : COL_GRID);
+        }
+}
+
+/* Rueckgabe 1 = neue Aufgabe, 0 = zurueck */
+static int lesson_end(int stars, int best)
+{
+    for (;;) {
+        char s[64];
+        dclear(C_WHITE);
+        title("Geschafft!");
+        for (int i = 0; i < 3; i++) medal(DWIDTH / 2 - 50 + 50 * i, LH + 34, 16, i < stars);
+        if (NWAY) dtext(10, LH + 62, COL_OK, WAY[NWAY - 1]);
+        dtext(10, LH + 84, COL_INFO, "3 Sterne: ohne Tipp, ohne Loesung,");
+        dtext(10, LH + 98, COL_INFO, "hoechstens 2 Fehler.");
+        s[0] = 0; strcat(s, "Bestes Ergebnis hier: "); cat_i(s, best); strcat(s, " Sterne");
+        dtext(10, LH + 120, C_BLACK, s);
+        hint("EXE Rechenweg   F1 neue Aufgabe   EXIT Menue");
+        dupdate();
+        int k = wait_key();
+        if (k == KEY_EXE) text_screen("Dein Rechenweg", WAY, NWAY, "Pfeile: blaettern   EXE: zurueck");
+        else if (k == KEY_F1) return 1;
+        else if (k == KEY_EXIT) return 0;
+    }
+}
+
+/* Eigene Zahlen eintippen (z.B. Aufgabe aus dem Buch). Rueckgabe 1 = ok */
+static int own_input(int id, double *p)
+{
+    char buf[6][16];      /* bis zu 6 Zahlenfelder */
+    int cur = 0;
+    char lab[6][12];
+    const char *err = NULL;
+    int n = LESSON_NPAR[id];
+    memset(buf, 0, sizeof buf);
+    for (int i = 0; i < n; i++) { strncpy(lab[i], LESSON_PAR[id][i], 11); lab[i][11] = 0; }
+    for (;;) {
+        dclear(C_WHITE);
+        title("Eigene Aufgabe");
+        dtext(5, LH + 8, COL_INFO, LESSON_NAME[id]);
+        static const char *FORM[NLESSON] = {
+            "f(x)=a(x-xs)^2+ys", "f(x)=ax^2+bx+c", "f(x)=ax^2+c", "f(x)=ax^2+bx",
+            "f(x)=ax^2+bx+c", "f(x)=ax^2+bx+c und g(x)=mx+n", "Scheitel S(xs|ys), Punkt P", "Punkte A, B, C",
+        };
+        dtext(5, LH + 8 + LH, COL_HEAD, FORM[id]);
+        int y = LH + 14 + 2 * LH;
+        /* hoechstens 3 Felder pro Zeile */
+        for (int row = 0; row * 3 < n; row++) {
+            int m = n - row * 3 > 3 ? 3 : n - row * 3;
+            inp_t part;
+            memset(&part, 0, sizeof part);
+            for (int i = 0; i < m; i++) strcpy(part.buf[i], buf[row * 3 + i]);
+            part.cur = (cur >= row * 3 && cur < row * 3 + m) ? cur - row * 3 : -1;
+            draw_fields(&part, lab + row * 3, m, y);
+            y += LH + 12;
+        }
+        if (err) dtext(5, DHEIGHT - 2 * LH - 2, COL_RES, err);
+        hint("Zahlen + EXE   (-) Minus   EXIT zurueck");
+        dupdate();
+
+        int k = wait_key();
+        if (k == KEY_EXIT) return 0;
+        err = NULL;
+        if (k == KEY_UP || k == KEY_LEFT) { if (cur > 0) cur--; continue; }
+        if (k == KEY_DOWN || k == KEY_RIGHT) { if (cur < n - 1) cur++; continue; }
+        /* das aktuelle Feld mit der gemeinsamen Eingabe-Funktion bearbeiten */
+        inp_t one;
+        memset(&one, 0, sizeof one);
+        strcpy(one.buf[0], buf[cur]);
+        int exe = edit_key(&one, 1, k);
+        strcpy(buf[cur], one.buf[0]);
+        if (!exe) continue;
+        double v;
+        if (mq_parse(buf[cur], &v)) { err = "Bitte eine Zahl eingeben."; continue; }
+        if (cur < n - 1) { cur++; continue; }
+        int bad = -1;
+        for (int i = 0; i < n; i++) if (mq_parse(buf[i], &p[i])) { bad = i; break; }
+        if (bad >= 0) { cur = bad; err = "Ein Feld ist noch leer."; continue; }
+        return 1;
+    }
+}
+
+static void lesson_source(int id)
+{
+    static const char *SRC[] = { "Beispiel aus dem Buch", "Neue Aufgabe: leicht", "Neue Aufgabe: mittel",
+                                 "Neue Aufgabe: schwer", "Eigene Aufgabe eintippen", "Merkkasten lesen" };
+    char ttl[64];
+    int sel = 0;
+    strcpy(ttl, LESSON_NAME[id]);
+    strcat(ttl, "  (");
+    strcat(ttl, LESSON_PAGE[id]);
+    strcat(ttl, ")");
+    for (;;) {
+        sel = menu(ttl, SRC, 6, sel, NULL);
+        if (sel < 0) return;
+        double p[6] = { 0, 0, 0, 0, 0, 0 };
+        if (sel == 5) {
+            ml_book(id, p);
+            ml_build(&LES, id, p);
+            text_screen("Merkkasten", LES.rule, LES.nrule, "EXE: zurueck");
+            continue;
+        }
+        int src = sel, again;
+        do {
+            again = 0;
+            if (src == 0) ml_book(id, p);
+            else if (src <= 3) { mq_seed((unsigned int)TICKS * 2654435761u ^ 0x2545f491u); ml_random(id, src - 1, p); }
+            else if (!own_input(id, p)) break;
+            if (ml_build(&LES, id, p)) { message("Hinweis", "Mit diesen Zahlen geht es nicht:", LES.err); break; }
+            int st = run_lesson(&LES);
+            if (st == 0) break;
+            if (st > SAV.stars[id]) { SAV.stars[id] = st; save_scores(); }
+            if (lesson_end(st, SAV.stars[id])) {
+                again = 1;
+                if (src == 0) src = 2;   /* nach dem Buchbeispiel: neue Aufgabe, mittel */
+            }
+        } while (again);
+    }
+}
+
+static void learn_menu(void)
+{
+    static char items[NLESSON][QL];
+    static const char *ptr[NLESSON];
+    int sel = 0;
+    for (;;) {
+        for (int i = 0; i < NLESSON; i++) {
+            strcpy(items[i], LESSON_NAME[i]);
+            strcat(items[i], "  ");
+            strcat(items[i], LESSON_PAGE[i]);
+            strcat(items[i], "  ");
+            for (int j = 0; j < 3; j++) strcat(items[i], j < SAV.stars[i] ? "*" : "-");
+            ptr[i] = items[i];
+        }
+        sel = menu("Lernen - Schritt fuer Schritt", ptr, NLESSON, sel, "Ziffer/EXE waehlen  * = Sterne  EXIT zurueck");
+        if (sel < 0) return;
+        lesson_source(sel);
+    }
+}
+
 static void scores_screen(void)
 {
     char s[64];
@@ -489,6 +884,10 @@ static void scores_screen(void)
     dtext(10, LH + 100, COL_INFO, s);
     s[0] = 0; strcat(s, "Richtig geloeste Aufgaben: "); cat_i(s, SAV.solved);
     dtext(10, LH + 116, COL_INFO, s);
+    int st = 0;
+    for (int i = 0; i < NLESSON; i++) st += SAV.stars[i];
+    s[0] = 0; strcat(s, "Lern-Sterne: "); cat_i(s, st); strcat(s, " von "); cat_i(s, 3 * NLESSON);
+    dtext(10, LH + 140, COL_HEAD, s);
     hint("EXE: zurueck");
     dupdate();
     wait_key();
@@ -497,16 +896,15 @@ static void scores_screen(void)
 static void help_screen(void)
 {
     static const char *L[] = {
-        "Training: 10 Aufgaben, jede mit Zeitlimit",
-        "(Leicht 90 s, Mittel 60 s, Schwer 40 s).",
-        "Schnelle Antworten geben Bonuspunkte.",
+        "Lernen: Schritt fuer Schritt selbst rechnen,",
+        "wie im Buch. F1 Tipp, F2 Loesung, F3 Regel.",
+        "Ohne Hilfe gibt es 3 Sterne.",
+        "Training: 10 Aufgaben mit Zeitlimit",
+        "(90/60/40 s), schnell = Bonuspunkte.",
         "Sprint: 3 Minuten, so viele wie moeglich.",
         "",
         "Zahlen eintippen, (-) fuer Minus, EXE.",
         "Bei x1/x2 ist die Reihenfolge egal.",
-        "Auswahlfragen: F1-F4.",
-        "Nach jeder Aufgabe kommt der Loesungsweg.",
-        "",
         "Leicht: a=1 oder -1, kleine Zahlen",
         "Mittel: a auch 2 oder 0.5",
         "Schwer: a auch 3, 0.25, 1.5, groessere Zahlen",
@@ -530,24 +928,26 @@ int main(void)
     if (tid >= 0) timer_start(tid);
     load_scores();
 
-    static const char *MAIN[] = { "Training (10 Aufgaben)", "Sprint (3 Minuten)", "Bestenliste", "Hilfe" };
+    static const char *MAIN[] = { "Lernen (Schritt fuer Schritt)", "Training (10 Aufgaben)", "Sprint (3 Minuten)",
+                                  "Bestenliste", "Hilfe" };
     static const char *TOPICS[TP_COUNT + 1];
     TOPICS[0] = "Alle Themen gemischt";
     for (int i = 0; i < TP_COUNT; i++) TOPICS[i + 1] = TOPIC_NAME[i];
 
     int sel = 0, dsel = 0, tsel = 0;
     for (;;) {
-        sel = menu("PARABEL - Quadratische Funktionen", MAIN, 4, sel, "Pfeile+EXE oder Ziffer   EXIT: Ende");
+        sel = menu("PARABEL - Quadratische Funktionen", MAIN, 5, sel, "Pfeile+EXE oder Ziffer   EXIT: Ende");
         if (sel < 0) break;
-        if (sel == 2) { scores_screen(); continue; }
-        if (sel == 3) { help_screen(); continue; }
+        if (sel == 0) { learn_menu(); continue; }
+        if (sel == 3) { scores_screen(); continue; }
+        if (sel == 4) { help_screen(); continue; }
         int d = menu("Schwierigkeit", DIFF_NAME, 3, dsel, NULL);
         if (d < 0) continue;
         dsel = d;
         int t = menu("Thema (Checkliste)", TOPICS, TP_COUNT + 1, tsel, NULL);
         if (t < 0) continue;
         tsel = t;
-        play(sel, d, t - 1);
+        play(sel - 1, d, t - 1);
     }
     if (tid >= 0) timer_stop(tid);
     return 1;

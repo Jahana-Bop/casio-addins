@@ -46,4 +46,52 @@ int mq_check(const question_t *q, const double *given);
 void mq_fmt(double v, char *buf);
 int mq_parse(const char *s, double *v);             /* 0 = ok */
 
+/* ================= Lernmodus: Schritt fuer Schritt wie im Buch ================= */
+#define NLESSON  8
+#define LMAXSTEP 9
+
+typedef struct {
+    char instr[3][QL];  /* Anleitung fuer diesen Schritt */
+    int ninstr;
+    int type;           /* Q_NUM oder Q_MC */
+    int nans;
+    char lab[3][12];
+    double ans[3];
+    int unordered;
+    char choice[3][QL];
+    int nchoice, correct;
+    char hint[2][QL];   /* Tipps (F1) */
+    int nhint;
+    char done[2][QL];   /* Zeilen, die nach dem Loesen in den Rechenweg kommen */
+    int ndone;
+} lstep_t;
+
+typedef struct {
+    int id;
+    char task[3][QL];   /* Aufgabenstellung */
+    int ntask;
+    char rule[8][QL];   /* Merkkasten (F3) */
+    int nrule;
+    char start[3][QL];  /* erste Zeilen im Rechenweg */
+    int nstart;
+    lstep_t st[LMAXSTEP];
+    int nsteps;
+    double fa, fb, fc;  /* betroffene Parabel (fuer Tests) */
+    double gm, gn;      /* Gerade (Lektion 5) */
+    int nroot;          /* gefundene x-Werte (fuer Tests) */
+    double root[2];
+    char err[QL];       /* bei ungueltiger eigener Eingabe */
+} lesson_t;
+
+extern const char *LESSON_NAME[NLESSON];
+extern const char *LESSON_PAGE[NLESSON];
+extern const int LESSON_NPAR[NLESSON];
+extern const char *LESSON_PAR[NLESSON][6];
+extern const int LESSON_HASBOOK[NLESSON];
+
+int  ml_build(lesson_t *L, int id, const double *p);   /* 0 = ok, sonst L->err */
+void ml_random(int id, int diff, double *p);
+void ml_book(int id, double *p);                       /* Zahlen aus dem Buch-Beispiel */
+int  ml_check(const lstep_t *s, const double *given);
+
 #endif

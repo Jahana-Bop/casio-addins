@@ -455,3 +455,6 @@ void mq_make(question_t *q, int topic, int diff)
     default:       q->topic = TP_BEST; g_best(q, diff); break;
     }
 }
+
+/* Lernmodus (Lektionen Schritt fuer Schritt) */
+#include "lessons.inc"

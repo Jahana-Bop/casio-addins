@@ -82,6 +82,62 @@ int main(void)
                 }
             }
     }
+    /* ---------- Lernmodus: alle Lektionen mit Buch-, Zufalls- und Sonderzahlen ---------- */
+    static lesson_t L;
+    for (int id = 0; id < NLESSON; id++) {
+        for (int run = 0; run < 3 * 600 + 1; run++) {
+            double p[6];
+            if (run == 0) ml_book(id, p);
+            else { mq_seed((unsigned)run * 2654435761u); ml_random(id, run % 3, p); }
+            mq_trunc = 0;
+            if (ml_build(&L, id, p)) { printf("FEHLER Lektion %d: ungueltig: %s\n", id, L.err); fails++; continue; }
+            if (mq_trunc) { printf("FEHLER Lektion %d (run %d): Zeile zu lang\n", id, run); fails++; }
+            if (L.nsteps < 2 || L.ntask < 1 || L.nrule < 3) { printf("FEHLER Lektion %d: zu wenig Inhalt\n", id); fails++; }
+            for (int si = 0; si < L.nsteps; si++) {
+                const lstep_t *s = &L.st[si];
+                if (s->ninstr < 1 || s->ndone < 1) { printf("FEHLER Lektion %d Schritt %d: Text fehlt\n", id, si); fails++; }
+                if (s->type == Q_NUM) {
+                    double w[3] = { s->ans[0] + 1, s->ans[1], s->ans[2] };
+                    if (s->nans < 1 || s->nans > 3 || !ml_check(s, s->ans) || ml_check(s, w)) {
+                        printf("FEHLER Lektion %d Schritt %d: Pruefung\n", id, si); fails++;
+                    }
+                } else if (s->nchoice != 3 || s->correct < 0 || s->correct > 2) {
+                    printf("FEHLER Lektion %d Schritt %d: Auswahl\n", id, si); fails++;
+                }
+            }
+            /* Nachrechnen */
+            q.fa = L.fa; q.fb = L.fb; q.fc = L.fc;
+            for (int i = 0; i < L.nroot; i++) {
+                double d = f(&q, L.root[i]) - (id == 5 ? L.gm * L.root[i] + L.gn : 0);
+                if (fabs(d) > 1e-6 * (1 + fabs(L.fc))) { printf("FEHLER Lektion %d: x=%g ist keine Loesung\n", id, L.root[i]); fails++; }
+            }
+            const lstep_t *last = &L.st[L.nsteps - 1];
+            if (id == 1) {
+                double xs = -L.fb / (2 * L.fa);
+                if (fabs(last->ans[0] - xs) > 1e-6 || fabs(last->ans[1] - f(&q, xs)) > 1e-6) { printf("FEHLER L1 Scheitel\n"); fails++; }
+            }
+            if (id == 6 && fabs(f(&q, p[2]) - p[3]) > 1e-6) { printf("FEHLER L6: P liegt nicht auf f\n"); fails++; }
+            if (id == 7)
+                for (int i = 0; i < 3; i++)
+                    if (fabs(f(&q, p[2 * i]) - p[2 * i + 1]) > 1e-6) { printf("FEHLER L7: Punkt %d nicht auf f\n", i); fails++; }
+            if (run == 0) {   /* Buchbeispiel ausgeben */
+                printf("\n##### Lektion %d: %s (%s) #####\n", id, LESSON_NAME[id], LESSON_PAGE[id]);
+                for (int i = 0; i < L.ntask; i++) printf("  %s\n", L.task[i]);
+                for (int si = 0; si < L.nsteps; si++) {
+                    const lstep_t *s = &L.st[si];
+                    for (int i = 0; i < s->ninstr; i++) printf("  > %s\n", s->instr[i]);
+                    if (s->type == Q_NUM) for (int i = 0; i < s->nans; i++) { mq_fmt(s->ans[i], t); printf("    [%s = %s]\n", s->lab[i], t); }
+                    else printf("    [%d: %s]\n", s->correct + 1, s->choice[s->correct]);
+                    for (int i = 0; i < s->ndone; i++) printf("    | %s\n", s->done[i]);
+                }
+            }
+        }
+    }
+    /* eigene Eingaben, die abgelehnt werden muessen */
+    { double p[6] = { 0, 1, 2, 3, 4, 5 }; if (!ml_build(&L, 0, p)) { printf("FEHLER: a=0 angenommen\n"); fails++; } }
+    { double p[6] = { 1, 2, 1, 5, 3, 7 }; if (!ml_build(&L, 7, p)) { printf("FEHLER: gleiche x angenommen\n"); fails++; } }
+    { double p[6] = { 1, 1, -1, 0, 0, 0 }; if (ml_build(&L, 4, p) || L.nroot != 2) { printf("FEHLER: x^2+x-1 (irrational)\n"); fails++; } }
+
     /* Beispiel zum Anschauen */
     mq_seed(5);
     for (int tp = 0; tp < TP_COUNT; tp++) {
