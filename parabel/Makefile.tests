@@ -1,0 +1,5 @@
+# Tests am PC (ohne Taschenrechner):  make -f Makefile.tests
+test:
+	gcc -std=c99 -Wall -Wextra -g -fsanitize=address,undefined -fno-sanitize-recover=all \
+	    -Isrc src/mathcore.c tests/test_mathcore.c -lm -o /tmp/parabel_test
+	/tmp/parabel_test
