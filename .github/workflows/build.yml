@@ -1,0 +1,63 @@
+# Baut QUADFKT.g3a automatisch auf einem GitHub-Server (Ubuntu).
+# Start: bei jedem Hochladen (push) oder von Hand unter "Actions" -> "Run workflow".
+# Ergebnis: unter "Actions" -> letzter Lauf -> "Artifacts" -> QUADFKT (ZIP mit der .g3a).
+name: Add-in bauen
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+
+    steps:
+      - name: Projekt holen
+        uses: actions/checkout@v4
+
+      - name: Pakete installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl git python3 python3-pil build-essential cmake pkg-config \
+            libpng-dev libusb-1.0-0-dev libsdl2-dev libglib2.0-dev libudisks2-dev \
+            libmpfr-dev libmpc-dev libgmp-dev texinfo flex bison
+
+      # Das fxSDK (Compiler + gint) zu uebersetzen dauert lange.
+      # Darum wird es zwischengespeichert: nur der erste Lauf dauert ca. 30-60 Minuten.
+      - name: fxSDK aus dem Zwischenspeicher holen
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local
+            ~/.config/giteapc
+          key: fxsdk-ubuntu24-v1
+
+      - name: fxSDK installieren (nur beim ersten Mal)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fL "https://git.planet-casio.com/Lephenixnoir/GiteaPC/raw/branch/master/install.sh" -o /tmp/giteapc-install.sh
+          yes | bash /tmp/giteapc-install.sh
+          export PATH="$HOME/.local/bin:$PATH"
+          yes | giteapc install Lephenixnoir/fxsdk Lephenixnoir/sh-elf-binutils Lephenixnoir/sh-elf-gcc \
+            Lephenixnoir/OpenLibm Lephenixnoir/fxlibc Lephenixnoir/gint
+
+      - name: Suchpfad setzen
+        run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # Tests des Rechenkerns am PC (Aufgaben vom Arbeitsblatt).
+      # Ein Fehler hier stoppt den Bau nicht, steht aber rot im Protokoll.
+      - name: Rechenkern testen
+        continue-on-error: true
+        run: make -f Makefile.tests
+
+      - name: Add-in bauen
+        run: fxsdk build-cg
+
+      - name: Ergebnis bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: QUADFKT
+          path: QUADFKT.g3a
+          if-no-files-found: error

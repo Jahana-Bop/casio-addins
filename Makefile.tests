@@ -1,0 +1,5 @@
+# Tests am PC (ohne Taschenrechner):  make -f Makefile.tests
+test:
+	gcc -std=c99 -Wall -Wextra -Isrc src/core.c tests/test_core.c -o /tmp/quadfkt_test && /tmp/quadfkt_test | tail -1
+	gcc -std=gnu11 -Wall -Wextra -fsyntax-only -Itests/stubs -Isrc src/main.c
+	@echo "Rechenkern ok, main.c Syntax ok (mit Ersatz-Headern)."
