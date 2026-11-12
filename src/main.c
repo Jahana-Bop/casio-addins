@@ -527,6 +527,11 @@ static void run_task(int i)
 
 int main(void)
 {
+    /* Startanzeige zur Fehlersuche: erscheint sie, laeuft gint und unser Code wurde erreicht */
+    dclear(C_WHITE);
+    dtext(10, 10, C_BLACK, "QUADFKT startet...");
+    dupdate();
+
     int w, h;
     dsize("Ag", NULL, &w, &h);
     FH = h;

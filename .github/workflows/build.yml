@@ -55,9 +55,15 @@ jobs:
       - name: Add-in bauen
         run: fxsdk build-cg
 
+      - name: Test-Add-in HALLO bauen
+        working-directory: hello
+        run: fxsdk build-cg
+
       - name: Ergebnis bereitstellen
         uses: actions/upload-artifact@v4
         with:
           name: QUADFKT
-          path: QUADFKT.g3a
+          path: |
+            QUADFKT.g3a
+            hello/HALLO.g3a
           if-no-files-found: error
