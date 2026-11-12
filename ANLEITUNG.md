@@ -51,7 +51,7 @@ bash /tmp/giteapc-install.sh
 Terminal schließen und neu öffnen, dann:
 
 ```
-giteapc install Lephenixnoir/fxsdk Lephenixnoir/sh-elf-binutils Lephenixnoir/sh-elf-gcc Lephenixnoir/OpenLibm Lephenixnoir/fxlibc Lephenixnoir/gint
+giteapc install Lephenixnoir/fxsdk Lephenixnoir/sh-elf-binutils Lephenixnoir/sh-elf-gcc Lephenixnoir/OpenLibm Vhex-Kernel-Core/fxlibc Lephenixnoir/gint
 ```
 
 Das übersetzt unter anderem einen kompletten C-Compiler und dauert lange. Falls ein Befehl nicht klappt: Die aktuelle Anleitung steht im fxSDK-Projekt auf git.planet-casio.com (Lephenixnoir/fxsdk). Du kannst auch Claude am PC die Fehlermeldung zeigen.

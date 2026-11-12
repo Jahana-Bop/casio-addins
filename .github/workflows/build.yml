@@ -41,7 +41,7 @@ jobs:
           yes | bash /tmp/giteapc-install.sh
           export PATH="$HOME/.local/bin:$PATH"
           yes | giteapc install Lephenixnoir/fxsdk Lephenixnoir/sh-elf-binutils Lephenixnoir/sh-elf-gcc \
-            Lephenixnoir/OpenLibm Lephenixnoir/fxlibc Lephenixnoir/gint
+            Lephenixnoir/OpenLibm Vhex-Kernel-Core/fxlibc Lephenixnoir/gint
 
       - name: Suchpfad setzen
         run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
