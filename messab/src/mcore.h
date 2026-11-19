@@ -25,6 +25,7 @@ double t_wert(int n, int vn, int *tab);
 
 /* Aufgaben: schreiben den Rechenweg nach o. Rueckgabe 0 = ok, 1 = Eingabefehler */
 int mt_abweichung(out_t *o, double x, double xr);
+int mt_statistik(out_t *o, const double *v, int n);
 int mt_messreihe(out_t *o, const double *v, int n, int vn);
 int mt_fortpflanzung(out_t *o, int op, double x1, double d1, double x2, double d2, double nexp);
 int mt_klasse(out_t *o, double kl, double xe, double xm);

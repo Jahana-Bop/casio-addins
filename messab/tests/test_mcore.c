@@ -54,6 +54,13 @@ int main(void)
     expect("x_quer = 86.4 / 4 = 21.6"); expect("s^2 = 17.38 / 3 = 5.7933"); expect("s = sqrt(5.7933) = 2.4069");
     expect("t (n=4, 95 %) = 3.18"); expect("u = 3.827"); expect("Ergebnis: 21.6 +- 3.827");
 
+    /* Folie 17/18 mit denselben Werten: mu, sigma (durch N), s (durch n-1) */
+    RUN("Statistik", mt_statistik(&O, r, 4));
+    expect("mu = 86.4 / 4 = 21.6"); expect("Summe Q = 17.38"); expect("sigma^2 = 17.38 / 4 = 4.345");
+    expect("sigma = sqrt(4.345) = 2.0845"); expect("s^2 = 17.38 / 3 = 5.7933"); expect("s = sqrt(5.7933) = 2.4069");
+    expect("s/sqrt(n) = 1.2035"); expect("(20.9 - 21.6)^2 = (-0.7)^2 = 0.49");
+    RUN("Statistik 1 Wert", mt_statistik(&O, r, 1)); expect("Mindestens 2");
+
     /* t-Tabelle */
     int tab;
     near("t n=2 99.73", t_wert(2, VN_9973, &tab), 235.8, 1e-9); if (!tab) { printf("!!! n=2 nicht aus Tabelle\n"); fails++; }

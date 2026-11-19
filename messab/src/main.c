@@ -286,21 +286,24 @@ static void do_abweichung(void)
     results("Messabweichung");
 }
 
-static void do_messreihe(void)
+/* Fragt die Anzahl n ab. Rueckgabe n (2..MAXWERTE), 0 = abgebrochen, -1 = ungueltig */
+static int ask_n(const char *ttl)
 {
     field_t fn[1] = { { "Anzahl n (2-40)", "", 0 } };
-    if (!form("Messreihe", "Wie viele Messwerte?", "z.B. 4 Werte: 20.9 24.4 18.7 22.4", fn, 1)) return;
+    if (!form(ttl, "Wie viele Messwerte?", "z.B. 4 Werte: 20.9 24.4 18.7 22.4", fn, 1)) return 0;
     int n = (int)(fn[0].val + 0.5);
     if (n < 2 || n > MAXWERTE) {
         out_clear(&OUT);
-        mt_messreihe(&OUT, NULL, 0, VN_95);   /* zeigt nur die Fehlermeldung */
-        results("Messreihe");
-        return;
+        mt_statistik(&OUT, NULL, 0);   /* zeigt nur die Fehlermeldung */
+        results(ttl);
+        return -1;
     }
-    static const char *vitems[VN_ANZAHL] = { "68.3 %", "95 % (Technik meist)", "99 %", "99.73 %" };
-    int vn = menu("Vertrauensniveau 1-alpha", vitems, VN_ANZAHL, VN_95);
-    if (vn < 0) return;
+    return n;
+}
 
+/* Fragt n Messwerte ab. Rueckgabe 1 = ok */
+static int ask_werte(int n, double *v)
+{
     static char lab[MAXWERTE][8];
     static field_t f[MAXWERTE];
     for (int i = 0; i < n; i++) {
@@ -308,9 +311,30 @@ static void do_messreihe(void)
         char t[6]; itoa_s(i + 1, t); strcat(lab[i], t);
         f[i].label = lab[i];
     }
-    if (!form("Messwerte eingeben", "Alle Werte in derselben Einheit,", "Pfeile: Feld wechseln", f, n)) return;
-    double v[MAXWERTE];
+    if (!form("Messwerte eingeben", "Alle Werte in derselben Einheit,", "Pfeile: Feld wechseln", f, n)) return 0;
     for (int i = 0; i < n; i++) v[i] = f[i].val;
+    return 1;
+}
+
+static void do_statistik(void)
+{
+    int n = ask_n("Mittelwert, sigma, s");
+    if (n <= 0) return;
+    double v[MAXWERTE];
+    if (!ask_werte(n, v)) return;
+    mt_statistik(&OUT, v, n);
+    results("mu, sigma und s");
+}
+
+static void do_messreihe(void)
+{
+    int n = ask_n("Messreihe");
+    if (n <= 0) return;
+    static const char *vitems[VN_ANZAHL] = { "68.3 %", "95 % (Technik meist)", "99 %", "99.73 %" };
+    int vn = menu("Vertrauensniveau 1-alpha", vitems, VN_ANZAHL, VN_95);
+    if (vn < 0) return;
+    double v[MAXWERTE];
+    if (!ask_werte(n, v)) return;
     mt_messreihe(&OUT, v, n, vn);
     results("Messreihe");
 }
@@ -364,21 +388,22 @@ int main(void)
     LH = h + 4;
 
     static const char *items[] = {
-        "Abs./rel. Messabweichung", "Messreihe + Vertrauensbereich", "Fehlerfortpflanzung",
-        "Genauigkeitsklasse", "Digitalanzeige (Stellen)", "Formelsammlung",
+        "Abs./rel. Messabweichung", "Mittelwert mu, sigma und s", "Messreihe + Vertrauensbereich",
+        "Fehlerfortpflanzung", "Genauigkeitsklasse", "Digitalanzeige (Stellen)", "Formelsammlung",
     };
     int sel = 0;
     for (;;) {
-        sel = menu("MESSAB - Messabweichung", items, 6, sel);
+        sel = menu("MESSAB - Messabweichung", items, 7, sel);
         if (sel < 0) return 1;
         out_clear(&OUT);
         switch (sel) {
         case 0: do_abweichung(); break;
-        case 1: do_messreihe(); break;
-        case 2: do_fortpflanzung(); break;
-        case 3: do_klasse(); break;
-        case 4: do_anzeige(); break;
-        case 5: mt_formeln(&OUT); results("Formelsammlung"); break;
+        case 1: do_statistik(); break;
+        case 2: do_messreihe(); break;
+        case 3: do_fortpflanzung(); break;
+        case 4: do_klasse(); break;
+        case 5: do_anzeige(); break;
+        case 6: mt_formeln(&OUT); results("Formelsammlung"); break;
         }
     }
 }

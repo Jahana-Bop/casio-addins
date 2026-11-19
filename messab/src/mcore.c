@@ -234,6 +234,59 @@ double t_wert(int n, int vn, int *tab)
     return TT[vn][8];
 }
 
+/* Erwartungswert mu, Varianz und Standardabweichung (Folie 17 und 18):
+ * Grundgesamtheit (durch N) und Stichprobe (durch n-1), jeweils mit allen Schritten. */
+int mt_statistik(out_t *o, const double *v, int n)
+{
+    if (n < 2) { put(o, L_RESULT, "Mindestens 2 Messwerte noetig."); return 1; }
+    if (n > MAXWERTE) n = MAXWERTE;
+    double sum = 0, mn = v[0], mx = v[0];
+    for (int i = 0; i < n; i++) { sum += v[i]; if (v[i] < mn) mn = v[i]; if (v[i] > mx) mx = v[i]; }
+    double m = sum / n;
+
+    put(o, L_HEAD, "Mittelwert");
+    put(o, L_INFO, "mu = x_quer = (x1 + x2 + ... + xn) / n");
+    sb0(); sa("Summe = ");
+    for (int i = 0; i < n && i < 6; i++) { if (i) sa("+"); sn(v[i], 1); }
+    if (n > 6) sa("+...");
+    emit(o, L_TEXT);
+    sb0(); sa("Summe = "); sn(sum, 0); emit(o, L_TEXT);
+    sb0(); sa("mu = "); sn(sum, 0); sa(" / "); si(n); sa(" = "); sn(m, 0); emit(o, L_RESULT);
+    put(o, L_INFO, "(Formel gleich: mu bei allen Werten,");
+    put(o, L_INFO, " x_quer = Schaetzung aus der Stichprobe)");
+
+    put(o, L_HEAD, "Abweichungsquadrate (xi - mu)^2");
+    double q = 0;
+    for (int i = 0; i < n; i++) {
+        double d = v[i] - m;
+        q += d * d;
+        sb0(); sa("("); sn(v[i], 0); sa(" - "); sn(m, 1); sa(")^2 = "); sn(d, 1); sa("^2 = "); sn(d * d, 0);
+        emit(o, L_TEXT);
+    }
+    sb0(); sa("Summe Q = "); sn(q, 0); emit(o, L_RESULT);
+
+    double var_n = q / n, sig = m_sqrt(var_n);
+    put(o, L_HEAD, "Grundgesamtheit: sigma (durch N)");
+    put(o, L_INFO, "sigma^2 = Q / N   (Folie 17)");
+    sb0(); sa("sigma^2 = "); sn(q, 0); sa(" / "); si(n); sa(" = "); sn(var_n, 0); emit(o, L_RESULT);
+    sb0(); sa("sigma = sqrt("); sn(var_n, 0); sa(") = "); sn(sig, 0); emit(o, L_RESULT);
+
+    double var_s = q / (n - 1), s = m_sqrt(var_s);
+    put(o, L_HEAD, "Stichprobe: s (durch n-1)");
+    put(o, L_INFO, "s^2 = Q / (n-1)   (Folie 18)");
+    sb0(); sa("s^2 = "); sn(q, 0); sa(" / "); si(n - 1); sa(" = "); sn(var_s, 0); emit(o, L_RESULT);
+    sb0(); sa("s = sqrt("); sn(var_s, 0); sa(") = "); sn(s, 0); emit(o, L_RESULT);
+    put(o, L_INFO, "Messreihe = Stichprobe -> meist s nehmen");
+
+    put(o, L_HEAD, "Weitere Kennwerte");
+    sb0(); sa("Standardabw. des Mittelwerts s/sqrt(n) = "); sn(s / m_sqrt(n), 0); emit(o, L_TEXT);
+    if (m != 0) { sb0(); sa("rel. Standardabw. s/x_quer = "); prozent(m_abs(s / m)); emit(o, L_TEXT); }
+    sb0(); sa("x_min = "); sn(mn, 0); sa("   x_max = "); sn(mx, 0); emit(o, L_TEXT);
+    sb0(); sa("Spannweite x_max - x_min = "); sn(mx - mn, 0); emit(o, L_TEXT);
+    put(o, L_INFO, "Vertrauensbereich: Menuepunkt 3");
+    return 0;
+}
+
 int mt_messreihe(out_t *o, const double *v, int n, int vn)
 {
     if (n < 2) { put(o, L_RESULT, "Mindestens 2 Messwerte noetig."); return 1; }
@@ -263,7 +316,7 @@ int mt_messreihe(out_t *o, const double *v, int n, int vn)
     double s2 = q / (n - 1), s = m_sqrt(s2);
     sb0(); sa("s^2 = "); sn(q, 0); sa(" / "); si(n - 1); sa(" = "); sn(s2, 0); emit(o, L_RESULT);
     sb0(); sa("s = sqrt("); sn(s2, 0); sa(") = "); sn(s, 0); emit(o, L_RESULT);
-    put(o, L_INFO, "zum Vergleich mit 1/N statt 1/(n-1):");
+    put(o, L_INFO, "zum Vergleich Grundgesamtheit (durch N):");
     sb0(); sa("sigma = sqrt("); sn(q, 0); sa(" / "); si(n); sa(") = "); sn(m_sqrt(q / n), 0); emit(o, L_TEXT);
 
     int tab;
@@ -496,7 +549,8 @@ void mt_formeln(out_t *o)
         { "I", "syst.: bekannt, korrigierbar, gleiches Vorzeichen" },
         { "I", "zufaellig: Streuung, nur per Messreihe erfassbar" },
         { "H", "Messreihe" },
-        { "F", "x_quer = Summe xi / n" },
+        { "F", "mu = x_quer = Summe xi / n" },
+        { "F", "sigma^2 = Summe (xi - mu)^2 / N   (alle Werte)" },
         { "F", "s^2 = Summe (xi - x_quer)^2 / (n-1)" },
         { "F", "u = t/sqrt(n) * s,  Ergebnis x_quer +- u" },
         { "I", "Technik meist alpha = 5 % (95 %)" },
