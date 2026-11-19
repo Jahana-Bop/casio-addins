@@ -287,7 +287,7 @@ static void l_factor(double a, double b)
     s0(); spoly(0, a, b); sa("=0   ->   x2 = ?"); Si();
     sans(1, "x2", x2, "", 0, "", 0, 0);
     s0(); sa("Ein Produkt ist 0, wenn ein Faktor 0 ist."); Sh();
-    s0(); sk(b); sa(" rueberbringen, dann durch "); sk(a); sa(" teilen"); Sh();
+    s0(); sk(b); sa(" nach rechts, durch "); sk(a); sa(" teilen"); Sh();
     s0(); sa("x1=0   x2="); sn(x2); Sd();
     s0(); sa("N1(0|0)  N2("); sn(x2); sa("|0)"); Sd();
     CL->nroot = 2; CL->root[0] = 0; CL->root[1] = x2;
