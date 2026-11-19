@@ -1,0 +1,74 @@
+PROGRAMME FUER DEN CLASSPAD II (fx-CP400)
+=========================================
+
+Dateien:
+  CPTEST.xcp   kleines Testprogramm - bitte ZUERST ausprobieren
+  QUADFKT.xcp  quadratische Funktionen untersuchen, mit Rechenweg
+  MASCHE.xcp   Maschenstromanalyse (2 oder 3 Maschen)
+  PARABEL.xcp  Mathe-Training: 10 Aufgaben, Stufe 1-3
+  MYTHOS.xcp   Spiel: mit Mathe-Aufgaben gegen griechische Monster
+
+Der Rechner wird dabei nicht veraendert. Es sind ganz normale ClassPad-Programme,
+die man jederzeit wieder loeschen kann.
+
+
+1) Dateien auf den Rechner kopieren
+-----------------------------------
+1. ClassPad mit dem USB-Kabel an den PC anschliessen.
+2. Auf dem ClassPad "USB Flash" waehlen.
+3. Am PC erscheint ein neues Laufwerk. Die .xcp-Dateien direkt hineinkopieren
+   (nicht in einen Unterordner).
+4. Das Laufwerk am PC AUSWERFEN (sicher entfernen), dann das Kabel abziehen.
+   Das Laufwerk am PC niemals formatieren!
+
+
+2) Programme importieren
+------------------------
+1. Auf dem ClassPad die App "System" oeffnen.
+2. Oben den Reiter "Speicher" (englisch: Storage) antippen.
+3. "Speicher anzeigen & importieren" (englisch: View Storage & Import) waehlen.
+4. Die .xcp-Dateien markieren, auf "Importieren" tippen, Ordner "main" waehlen, OK.
+
+
+3) WICHTIG: Jede Datei einmal in ein Programm umwandeln
+-------------------------------------------------------
+Am PC erzeugte Dateien kommen als TEXT-Datei auf den ClassPad. Text kann man
+nicht starten (das war der Fehler beim letzten Mal). So wird ein Programm daraus,
+fuer jede der 5 Dateien einmal:
+1. App "Programm" oeffnen.
+2. Oben auf das Symbol fuer den Programm-Editor tippen (Stift/Blatt-Symbol),
+   dann [Datei] -> [Oeffnen] (englisch: [File] -> [Open]),
+   Ordner "main" und z.B. CPTEST waehlen.
+3. Im Editor: [Edit] -> [Mode Change] -> ['Normal]
+   (deutsch je nach Menue: [Bearb.] -> [Moduswechsel] -> ['Normal]).
+4. Speichern: [Datei] -> [Speichern] (bzw. das Speichern-Symbol).
+   Beim Speichern prueft der ClassPad das Programm. Meldet er einen Fehler,
+   springt der Cursor an die Stelle: bitte Foto davon machen!
+(Quelle: Casio-Handbuch fx-CP400, "Converting a text file to a program file")
+
+
+4) Programm starten
+-------------------
+App "Programm" oeffnen, oben Ordner "main" und den Programmnamen waehlen,
+dann auf das Start-Symbol (Dreieck) tippen.
+- Auswahl und Antworten werden in kleinen Fenstern eingegeben, dann OK.
+- "Pause": Ergebnis anschauen, dann EXE (oder das Dreieck oben) fuer weiter.
+- Abbrechen geht jederzeit mit der Taste "Clear".
+
+
+5) Bitte zuerst CPTEST starten
+------------------------------
+CPTEST zeigt Pruefungen wie "1) x^2-4x+3 ?". Darunter steht jeweils das echte
+Ergebnis. Am Ende muss "ALLES OK" stehen.
+Falls etwas nicht klappt (Fehlermeldung, falsches Ergebnis oder das Programm
+erscheint nicht in der Liste): Foto vom Bildschirm machen und die Nummer notieren.
+Dann kann es repariert werden.
+
+
+Tipps
+-----
+- QUADFKT: Funktion mit x eintippen, z.B. 2(x-3)^2+6 oder 0.36(x-6)(x-2).
+  Zwischen x und einer Klammer immer * schreiben: x*(x-1), NICHT x(x-1).
+- Die Programme legen Variablen im Ordner "main" an (z.B. f, qa, xs).
+  Die stoeren nicht und koennen im Variablen-Manager geloescht werden.
+- In Pruefungen mit Pruefungsmodus sind eigene Programme gesperrt.

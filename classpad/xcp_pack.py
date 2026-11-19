@@ -4,7 +4,11 @@
 #
 # Dateiformat nach SnailMath (github.com/SnailMath/classpad, file_formats/xcp.md)
 # und den Beispielen aus github.com/s3ansh33p/ClasspadCompiler.
-# Gespeichert wird das Programm als Quelltext; der Rechner uebersetzt es beim ersten Start.
+# WICHTIG: Die Datei kommt als TEXT-Datei auf den Rechner (Kennung 0, kein uebersetzter Teil).
+# Echte Programme (z.B. SnailMath/OldTicTacToe, TTT_0800) haben Kennung 1 und hinter dem Text
+# einen vom Rechner erzeugten Token-Teil mit Sprungadressen - den bauen wir NICHT nach.
+# Auf dem ClassPad deshalb: Programm-Editor -> Datei oeffnen -> [Edit] -> [Mode Change] -> ['Normal]
+# -> speichern. Dabei uebersetzt der Rechner den Text selbst (Casio-Handbuch fx-CP400).
 #
 # Aufruf:  python xcp_pack.py            -> alle src/*.txt nach xcp/*.xcp
 #          python xcp_pack.py --selftest -> Pruefsumme an echten Beispieldateien testen
