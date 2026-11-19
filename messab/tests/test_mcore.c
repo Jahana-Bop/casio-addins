@@ -50,7 +50,7 @@ int main(void)
 
     /* Folie 23: 20.9 24.4 18.7 22.4 mV, alpha = 5 % */
     double r[4] = { 20.9, 24.4, 18.7, 22.4 };
-    RUN("Folie 23", mt_messreihe(&O, r, 4, VN_95));
+    RUN("Folie 23", mt_messreihe(&O, r, 4, VN_95, NULL));
     expect("x_quer = 86.4 / 4 = 21.6"); expect("s^2 = 17.38 / 3 = 5.7933"); expect("s = sqrt(5.7933) = 2.4069");
     expect("t (n=4, 95 %) = 3.18"); expect("u = 3.827"); expect("Ergebnis: 21.6 +- 3.827");
 
@@ -74,14 +74,15 @@ int main(void)
     /* Messreihe mit vielen Werten, Histogramm muss alle Werte zaehlen */
     double v[40];
     for (int i = 0; i < 40; i++) v[i] = 10 + ((i * 37) % 23) * 0.1;
-    RUN("40 Werte", mt_messreihe(&O, v, 40, VN_99));
+    static hist_t H;
+    RUN("40 Werte", mt_messreihe(&O, v, 40, VN_99, &H));
     expect("K = 5*lg(40) + 1"); expect("Vertrauensbereich (99 %)");
     {
         int sum = 0;
         for (int i = 0; i < O.n; i++) { const char *p = strstr(O.l[i].t, "nk="); if (p) sum += atoi(p + 3); }
         if (sum != 40) { printf("!!! Histogramm zaehlt %d statt 40 Werte\n", sum); fails++; }
     }
-    RUN("1 Wert", mt_messreihe(&O, v, 1, VN_95)); expect("Mindestens 2");
+    RUN("1 Wert", mt_messreihe(&O, v, 1, VN_95, NULL)); expect("Mindestens 2");
 
     /* Fortpflanzung: Produkt, Abweichungen kompensieren sich systematisch */
     RUN("Produkt", mt_fortpflanzung(&O, OP_PROD, 10, 0.1, 2, -0.02, 0));
@@ -97,7 +98,65 @@ int main(void)
     RUN("Null", mt_fortpflanzung(&O, OP_PROD, 0, 1, 2, 1, 0)); expect("nicht 0");
 
     /* Genauigkeitsklasse und Anzeige */
-    RUN("Klasse", mt_klasse(&O, 1.5, 10, 4)); expect("G = 0.15"); expect("3.75 %"); expect("3.85 < x_w < 4.15");
+    RUN("Klasse", mt_klasse(&O, 1.5, 10, 0, 4)); expect("G = 0.15"); expect("3.75 %"); expect("3.85 < x_w < 4.15");
+    { int sum = 0; for (int i = 0; i < H.k; i++) sum += H.cnt[i]; if (H.k < 2 || sum != 40) { printf("!!! hist_t: k=%d sum=%d\n", H.k, sum); fails++; }
+      double fl = 0; for (int i = 0; i < H.k; i++) fl += H.hrel[i] * (H.hi[i] - H.lo[i]); near("Flaeche h_rel", fl, 1, 1e-9); }
+    RUN("Klasse Nullpunkt Mitte", mt_klasse(&O, 1, 50, -50, 20)); expect("x_E = |50| + |-50| = 100"); expect("G = 1");
+
+    /* Folie 7: vollstaendiges Messergebnis */
+    RUN("Vollstaendig", mt_vollstaendig(&O, 10.3, 0.2, 0.15)); expect("x_korr = 10.3 - 0.2 = 10.1"); expect("x = 10.1 +- 0.15");
+    /* Folie 23 aus Kennwerten */
+    RUN("Vertrauen", mt_vertrauen(&O, 21.6, 2.40693, 4, VN_95)); expect("u = 3.827");
+    /* Folie 15: Klassen mit verschiedener Breite */
+    { double lo[3] = { 1955, 1970, 1980 }, hi[3] = { 1970, 1980, 2000 }, c[3] = { 3, 7, 10 };
+      static hist_t K;
+      RUN("Folie 15", mt_klassen(&O, 3, lo, hi, c, &K));
+      expect("h_abs = 3/15 = 0.2"); expect("h_abs = 7/10 = 0.7"); expect("h_abs = 10/20 = 0.5"); expect("h_rel = 3/(20*15) = 0.01");
+      if (K.k != 3 || K.normal) { printf("!!! Klassen hist_t\n"); fails++; }
+      double hi2[3] = { 1950, 1980, 2000 };
+      RUN("Klassen falsch", mt_klassen(&O, 3, lo, hi2, c, NULL)); expect("obere Grenze"); }
+    /* Folie 20: Normalverteilung */
+    near("Phi(1)", m_phi(1), 0.841344746, 1e-7); near("Phi(-1.96)", m_phi(-1.96), 0.024997895, 1e-7);
+    near("Phi_inv(0.975)", m_phi_inv(0.975), 1.959963985, 1e-6);
+    RUN("P mu+-s", mt_normal_p(&O, 21.6, 2.4, 19.2, 24)); expect("P(a < x <= b) = 0.68269 = 68.269 %");
+    RUN("Bereich 95", mt_normal_bereich(&O, 0, 1, 95)); expect("k = 1.96"); expect("Bereich: -1.96 ... 1.96");
+    RUN("Bereich 99.7", mt_normal_bereich(&O, 10, 2, 99.73)); expect("k = 3");
+    RUN("P falsch", mt_normal_p(&O, 0, 0, 1, 2)); expect("sigma muss");
+    /* Folie 29: Fehlergrenze */
+    RUN("Grenze", mt_grenze(&O, 5, 0.1, 0.3)); expect("4.9 < x_w < 5.3"); expect("unsymmetrisch");
+    /* Formel-Leser */
+    { double x[4] = { 3, 2, 60, 4 }, y;
+      struct { const char *f; const double *x; double want; } T[] = {
+        { "2E3", NULL, 2000 }, { "1.5E-3", NULL, 0.0015 }, { "sqrt(16)", NULL, 4 }, { "2pi", NULL, 6.283185307 },
+        { "sin(30)", NULL, 0.5 }, { "cos(60)", NULL, 0.5 }, { "tan(45)", NULL, 1 }, { "ln(exp(2))", NULL, 2 }, { "log(1000)", NULL, 3 },
+        { "-x1^2", x, -9 }, { "2(3+1)", NULL, 8 }, { "x1x2", x, 6 }, { "x1^2/x2", x, 4.5 }, { "2^0.5", NULL, 1.414213562 },
+        { "(1+2", NULL, 3 }, { "abs(-2)", NULL, 2 }, { "x1*sin(x3)", x, 2.598076211 }, { "2^-1", NULL, 0.5 } };
+      for (unsigned i = 0; i < sizeof T / sizeof T[0]; i++) {
+          int r = m_eval(T[i].f, T[i].x, &y);
+          if (r) { printf("!!! m_eval(%s) Fehler %d\n", T[i].f, r); fails++; } else near(T[i].f, y, T[i].want, 1e-8);
+      }
+      const char *bad[] = { "", "x", "x5", "2+*3", "1..2", "sin", "x1" };
+      int want[] = { 1, 1, 1, 1, 1, 1, 3 };
+      for (int i = 0; i < 7; i++) { int r = m_eval(bad[i], NULL, &y); if (r != want[i]) { printf("!!! m_eval(\"%s\") = %d statt %d\n", bad[i], r, want[i]); fails++; } }
+      if (m_eval("1/0", NULL, &y) != 2 || m_eval("ln(0)", NULL, &y) != 2 || m_eval("sqrt(-1)", NULL, &y) != 2) { printf("!!! Rechenfehler nicht erkannt\n"); fails++; }
+      if (m_vars("x1+x3*exp(x2)") != 3 || m_vars("5") != 0) { printf("!!! m_vars\n"); fails++; }
+    }
+    /* Allgemeine Fortpflanzung muss die Tabelle (Folie 26) reproduzieren */
+    { double x[4] = { 10, 2, 0, 0 }, d[4] = { 0.1, -0.02, 0, 0 };
+      RUN("Formel Produkt", mt_formel(&O, "x1*x2", x, d)); expect("y = 20"); expect("dy = 0"); expect("Worst Case: y = 20 +- 0.4"); expect("Gauss:      y = 20 +- 0.28284");
+      double xs[4] = { 60, 0, 0, 0 }, ds[4] = { 1, 0, 0, 0 };
+      RUN("Formel Sinus", mt_formel(&O, "sin(x1)", xs, ds)); expect("dy = 0.0087266");
+      double xp[4] = { 12, 4, 0, 0 }, dp[4] = { 0.1, 0.05, 0, 0 };
+      RUN("Formel P=U^2/R", mt_formel(&O, "x1^2/x2", xp, dp)); expect("y = 36"); expect("df/dx1 = 6"); expect("df/dx2 = -9");
+      expect("dy = 0.15"); expect("Worst Case: y = 36 +- 1.05");
+      RUN("Formel ohne x", mt_formel(&O, "2+3", xp, dp)); expect("braucht x1"); }
+    /* Theorie: alle Seiten vorhanden */
+    for (int i = 0; i < THEORIE_SEITEN; i++) {
+        out_clear(&O); mt_theorie(&O, i);
+        if (O.n < 8) { printf("!!! Theorie Seite %d zu kurz\n", i); fails++; }
+        for (int j = 0; j < O.n; j++) if (strlen(O.l[j].t) >= LINELEN - 1) { printf("!!! Theorie %d Zeile zu lang: %s\n", i, O.l[j].t); fails++; }
+    }
+    RUN("Theorie t-Tabelle", mt_theorie(&O, 5)); expect("235.8"); expect("inf");
     RUN("Anzeige 3 1/2", mt_anzeige(&O, 3, 1)); expect("groesste Anzeige: 1999");
     RUN("Anzeige 3 3/4", mt_anzeige(&O, 3, 2)); expect("groesste Anzeige: 3999");
     RUN("Formeln", mt_formeln(&O)); expect("u = t/sqrt(n) * s");
