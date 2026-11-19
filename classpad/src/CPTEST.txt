@@ -1,0 +1,78 @@
+## CPTEST - prueft, ob alle Befehle der anderen Programme auf dem ClassPad funktionieren.
+## Jede Zeile "n) erwartet" wird direkt darunter mit dem echten Ergebnis verglichen.
+ClrText
+Print "CPTEST startet"
+DelVar x
+expand((x-1)*(x-3))⇒t
+Print "1) x^2-4x+3 ?"
+Print t
+t|x=5⇒t
+Print "2) 8 ?"
+Print t
+Print "3) {x=1,x=3} ?"
+Print solve(x^2-4*x+3=0,x)
+Print "4) 2 ?"
+Print diff(2*x^2+3*x,x,2)/2
+Print "5) (x-1)*(x-3) ?"
+Print factor(x^2-4*x+3)
+Print "6) 1.414213562 ?"
+Print approx(√(2))
+Pause
+ClrText
+0⇒s
+For 1⇒k To 4
+s+k⇒s
+Next
+If s=10 and s≠3
+Then
+Print "7) Schleife OK"
+Else
+Print "7) Schleife FALSCH"
+IfEnd
+0⇒k
+Do
+k+1⇒k
+LpWhile k<3
+While k>0
+k-1⇒k
+WhileEnd
+If k=0 or k≥9
+Then
+Print "8) Do/While OK"
+IfEnd
+fill(0,2,2)⇒m
+3⇒m[1,2]
+Print "9) [[0,3][0,0]] ?"
+Print m
+[[2,0][0,4]]⇒m
+Print "10) [[0.5,0][0,0.25]] ?"
+Print approx(m^(-1))
+Print "11) 8 ?"
+Print det(m)
+[[1][2]]⇒v
+Print "12) 2 ?"
+Print v[2,1]
+Pause
+ClrText
+{"Hydra","Medusa"}⇒w
+Print "13) Medusa ?"
+Print w[2]
+Print "14) 2 ?"
+Print dim(w)
+{0.5,-0.5}⇒w
+w[rand(1,dim(w))]⇒t
+If t=0.5 or t=-0.5
+Then
+Print "15) Zufall OK"
+IfEnd
+Print "16) {1,2} ?"
+Print {1,2}
+DelVar a,b
+Print "17) a=b ?"
+Print a=b
+Print "18) EXE fuer weiter"
+Pause
+Input t,"19) Zahl eingeben","Titel"
+Print t
+DelVar t,s,k,m,v,w
+Print "ALLES OK"

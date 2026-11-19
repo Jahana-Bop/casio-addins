@@ -72,7 +72,7 @@ jobs:
       # Ein Fehler hier stoppt den Bau nicht, steht aber rot im Protokoll.
       - name: Rechenkern testen
         continue-on-error: true
-        run: make -f Makefile.tests
+        run: make -f Makefile.tests || { echo "::error title=Test fehlgeschlagen::Ordner $(basename "$PWD") - siehe Protokoll dieses Schritts"; exit 1; }
 
       - name: Add-in bauen
         run: fxsdk build-cg
@@ -85,7 +85,7 @@ jobs:
       - name: MASCHE Rechenkern testen
         continue-on-error: true
         working-directory: masche
-        run: make -f Makefile.tests
+        run: make -f Makefile.tests || { echo "::error title=Test fehlgeschlagen::Ordner $(basename "$PWD") - siehe Protokoll dieses Schritts"; exit 1; }
 
       - name: MASCHE bauen
         working-directory: masche
@@ -95,7 +95,7 @@ jobs:
       - name: RINGPFAD Spiellogik testen
         continue-on-error: true
         working-directory: ringpfad
-        run: make -f Makefile.tests
+        run: make -f Makefile.tests || { echo "::error title=Test fehlgeschlagen::Ordner $(basename "$PWD") - siehe Protokoll dieses Schritts"; exit 1; }
 
       - name: RINGPFAD bauen
         working-directory: ringpfad
@@ -105,7 +105,7 @@ jobs:
       - name: PARABEL Aufgaben testen
         continue-on-error: true
         working-directory: parabel
-        run: make -f Makefile.tests
+        run: make -f Makefile.tests || { echo "::error title=Test fehlgeschlagen::Ordner $(basename "$PWD") - siehe Protokoll dieses Schritts"; exit 1; }
 
       - name: PARABEL bauen
         working-directory: parabel
@@ -116,12 +116,22 @@ jobs:
         working-directory: mythos
         run: fxsdk build-cg
 
+      # ---------- MESSAB (Messabweichung und Messunsicherheit) ----------
+      - name: MESSAB Rechenkern testen
+        continue-on-error: true
+        working-directory: messab
+        run: make -f Makefile.tests || { echo "::error title=MESSAB-Test fehlgeschlagen::siehe Protokoll"; exit 1; }
+
+      - name: MESSAB bauen
+        working-directory: messab
+        run: fxsdk build-cg
+
       # Alle fertigen Add-ins in einem Download (ohne Ordner, direkt die .g3a-Dateien)
       - name: Add-ins einsammeln
         if: always()
         run: |
           mkdir -p ergebnis
-          cp -v QUADFKT.g3a masche/MASCHE.g3a ringpfad/RINGPFAD.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a ergebnis/ 2>&1 || true
+          cp -v QUADFKT.g3a masche/MASCHE.g3a ringpfad/RINGPFAD.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a messab/MESSAB.g3a ergebnis/ 2>&1 || true
 
       - name: Ergebnis bereitstellen
         if: always()

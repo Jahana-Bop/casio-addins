@@ -1,0 +1,63 @@
+## PARABEL fuer ClassPad II - Mathe-Training quadratische Funktionen.
+## 10 Aufgaben, Stufe 1-3, Punkte und Sterne.
+Do
+ClrText
+Print "== PARABEL Training =="
+Print "Stufe 1 leicht (a = ±1)"
+Print "Stufe 2 mittel"
+Print "Stufe 3 schwer (Dezimal-a)"
+Print "Aufgabentyp:"
+Print "1 Scheitelpunkt"
+Print "2 Nullstellen"
+Print "3 Ausmultiplizieren"
+Print "4 Anzahl Nullstellen"
+Print "5 gemischt"
+Input st,"Stufe 1-3 (0 = Ende)","PARABEL"
+If st≠0
+Then
+If st<1 or st>3
+Then
+1⇒st
+IfEnd
+Input tw,"Aufgabentyp 1-5","PARABEL"
+0⇒pk
+For 1⇒nr To 10
+tw⇒ty
+If tw<1 or tw>4
+Then
+rand(1,4)⇒ty
+IfEnd
+#INCLUDE frage.inc
+pk+ok⇒pk
+Print "Aufgabe / Punkte:"
+Print {nr,pk}
+Pause
+Next
+ClrText
+Print "== Ergebnis =="
+Print "Punkte von 10:"
+Print pk
+If pk=10
+Then
+Print "*** perfekt!"
+IfEnd
+If pk≥7 and pk<10
+Then
+Print "** gut!"
+IfEnd
+If pk≥4 and pk<7
+Then
+Print "* weiter ueben"
+IfEnd
+If pk<4
+Then
+Print "Tipp: QUADFKT zeigt dir"
+Print "jeden Rechenweg."
+IfEnd
+Print "Punkte * Stufe ="
+Print pk*st
+Pause
+IfEnd
+LpWhile st≠0
+ClrText
+Print "PARABEL beendet."

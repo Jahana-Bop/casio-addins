@@ -1,0 +1,93 @@
+## MASCHE fuer ClassPad II - Maschenstromanalyse mit 2 oder 3 Maschen.
+## Alle Maschenstroeme im Uhrzeigersinn. Eingabe:
+##   Rii = Summe aller Widerstaende in Masche i
+##   Rij = gemeinsamer Widerstand von Masche i und j (0 wenn keiner)
+##   Ui  = Summe der Quellspannungen in Masche i (treibt sie im Uhrzeigersinn: +)
+## Rechenweg: Maschengleichungen -> LGS loesen -> Zweigstroeme in den gemeinsamen R.
+ClrText
+Print "== MASCHE =="
+Print "Maschenstroeme IM1, IM2 (, IM3)"
+Print "alle im Uhrzeigersinn"
+Print "einzeichnen."
+Print "Einheiten: Ohm, V, A"
+Input n,"Anzahl Maschen (2 oder 3)","MASCHE"
+If n≠3
+Then
+2⇒n
+IfEnd
+Input r11,"R11 = Summe R in Masche 1","Widerstaende"
+Input r22,"R22 = Summe R in Masche 2","Widerstaende"
+0⇒r33
+0⇒r13
+0⇒r23
+0⇒u3
+If n=3
+Then
+Input r33,"R33 = Summe R in Masche 3","Widerstaende"
+IfEnd
+Input r12,"R12 = gemeinsamer R Masche 1+2","Widerstaende"
+If n=3
+Then
+Input r13,"R13 = gemeinsamer R Masche 1+3","Widerstaende"
+Input r23,"R23 = gemeinsamer R Masche 2+3","Widerstaende"
+IfEnd
+Input u1,"U1 = Quellen Masche 1 (Uhrzeigers. +)","Quellen"
+Input u2,"U2 = Quellen Masche 2 (Uhrzeigers. +)","Quellen"
+If n=3
+Then
+Input u3,"U3 = Quellen Masche 3 (Uhrzeigers. +)","Quellen"
+IfEnd
+DelVar im1,im2,im3
+ClrText
+Print "-- Maschengleichungen --"
+Print "Rii*IMi - Rij*IMj = Ui"
+If n=2
+Then
+{r11*im1-r12*im2=u1,-r12*im1+r22*im2=u2}⇒gl
+[[r11,-r12][-r12,r22]]⇒rm
+[[u1][u2]]⇒uv
+Else
+{r11*im1-r12*im2-r13*im3=u1,-r12*im1+r22*im2-r23*im3=u2,-r13*im1-r23*im2+r33*im3=u3}⇒gl
+[[r11,-r12,-r13][-r12,r22,-r23][-r13,-r23,r33]]⇒rm
+[[u1][u2][u3]]⇒uv
+IfEnd
+Print gl
+Print "Matrixform R*IM = U:"
+Print rm
+Print uv
+Pause
+If det(rm)=0
+Then
+Print "Fehler: Gleichungen nicht"
+Print "eindeutig loesbar (det=0)."
+Print "Eingaben pruefen!"
+Else
+ClrText
+Print "-- Loesung --"
+Print "det(R) ="
+Print det(rm)
+Print "IM = R^-1 * U:"
+rm^(-1)*uv⇒iv
+Print iv
+Print "gerundet (A):"
+Print approx(iv)
+Pause
+ClrText
+Print "-- Stroeme in gemeinsamen R --"
+Print "Pfeil wie IM1 in R12:"
+Print "I(R12) = IM1-IM2 ="
+Print approx(iv[1,1]-iv[2,1])
+If n=3
+Then
+Print "I(R13) = IM1-IM3 ="
+Print approx(iv[1,1]-iv[3,1])
+Print "I(R23) = IM2-IM3 ="
+Print approx(iv[2,1]-iv[3,1])
+IfEnd
+Print "In nicht gemeinsamen R"
+Print "fliesst einfach IMi."
+Print "Negativ = Strom fliesst"
+Print "andersherum."
+IfEnd
+Pause
+Print "MASCHE beendet."

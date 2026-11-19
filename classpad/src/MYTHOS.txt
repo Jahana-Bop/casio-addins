@@ -1,0 +1,87 @@
+## MYTHOS fuer ClassPad II - Kampf gegen Monster der griechischen Mythologie.
+## Jede Faehigkeit ist eine Aufgabe: richtig = Treffer, falsch = das Monster schlaegt zu.
+{"Harpyie","Zyklop","Medusa","Minotaurus","Sphinx","Hydra","Zerberus","Typhon"}⇒mn
+{6,8,9,10,11,12,13,16}⇒mh
+{2,2,3,3,3,4,4,5}⇒ma
+20⇒hp
+1⇒mk
+ClrText
+Print "== MYTHOS =="
+Print "Besiege 8 Monster mit Mathe!"
+Print "Du hast 20 Lebenspunkte."
+Pause
+While mk≤8 and hp>0
+mh[mk]⇒eh
+ClrText
+Print "Ein Monster erscheint:"
+Print mn[mk]
+1⇒st
+If mk≥3
+Then
+2⇒st
+IfEnd
+If mk≥6
+Then
+3⇒st
+IfEnd
+While eh>0 and hp>0
+ClrText
+Print mn[mk]
+Print "Monster-LP / deine LP:"
+Print {eh,hp}
+Print "1 Speer (Scheitel) 3 Schaden"
+Print "2 Pfeil (Nullstellen) 4"
+Print "3 Klinge (Umformen) 3"
+Print "4 Orakel (Anzahl NS) +5 LP"
+Input ty,"Faehigkeit 1-4","Dein Zug"
+If ty<1 or ty>4
+Then
+1⇒ty
+IfEnd
+#INCLUDE frage.inc
+If ok=1
+Then
+If ty=1 or ty=3
+Then
+eh-3⇒eh
+Print "Treffer! 3 Schaden"
+IfEnd
+If ty=2
+Then
+eh-4⇒eh
+Print "Volltreffer! 4 Schaden"
+IfEnd
+If ty=4
+Then
+hp+5⇒hp
+Print "Das Orakel heilt dich: +5 LP"
+IfEnd
+Else
+hp-ma[mk]⇒hp
+Print "Das Monster greift an! LP -"
+Print ma[mk]
+IfEnd
+Pause
+WhileEnd
+If hp>0
+Then
+ClrText
+Print "Besiegt:"
+Print mn[mk]
+Print "Die Goetter belohnen dich: +4 LP"
+hp+4⇒hp
+mk+1⇒mk
+Pause
+IfEnd
+WhileEnd
+ClrText
+If hp>0
+Then
+Print "SIEG! Typhon ist besiegt."
+Print "Der Olymp feiert dich als Held!"
+Else
+Print "Du bist gefallen..."
+Print "Besiegte Monster:"
+Print mk-1
+IfEnd
+Print "MYTHOS beendet."

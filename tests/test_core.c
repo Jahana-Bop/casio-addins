@@ -31,6 +31,11 @@ int main(void){
   RUN("Aufg 10", task_roots_point(&O,&F,-85,85,0,68)); expect("a=68/(-7225)=-0.0094");
   RUN("Aufg 12", task_3points(&O,&F,2,10,6,18,7,17.5)); expect("f(x)=-0.5x^2+6x"); expect("S(6|18)");
   RUN("Aufg 13", task_term(&O,&F,"(90-x)(330+6x)")); expect("S(17.5|31537.5)");
+  /* Normalparabel durch P1(1|2) und P2(3|4): 2=1+b+c, 4=9+3b+c -> b=-3, c=4 */
+  RUN("Normalparabel 2P", task_normal_2points(&O,&F,1,1,2,3,4)); expect("b=-6/2=-3"); expect("c=1-(-3)*1=4"); expect("f(x)=x^2-3x+4"); expect("S(1.5|1.75)");
+  /* nach unten offen durch (0|3) und (1|0): b=-2, c=3 -> -(x+3)(x-1) */
+  RUN("Normalparabel -1", task_normal_2points(&O,&F,-1,0,3,1,0)); expect("f(x)=-x^2-2x+3"); expect("N1(-3|0)  N2(1|0)");
+  RUN("Normalparabel gleiche x", task_normal_2points(&O,&F,1,2,1,2,5)); expect("verschieden");
   RUN("Sekante", task_line_parabola(&O,&F,1,0,0,2,3)); expect("S1(-1|1)"); expect("S2(3|9)");
   RUN("Tangente", task_line_parabola(&O,&F,1,0,0,2,-1)); expect("B(1|1)");
   RUN("Grad 3", task_term(&O,&F,"x^3")); expect("Grad > 2");

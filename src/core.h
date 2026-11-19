@@ -54,6 +54,7 @@ int task_factorform(out_t *o, func_t *f, double a, double x1, double x2);
 int task_vertex_point(out_t *o, func_t *f, double xs, double ys, double px, double py);
 int task_roots_point(out_t *o, func_t *f, double x1, double x2, double px, double py);
 int task_3points(out_t *o, func_t *f, double xa, double ya, double xb, double yb, double xc, double yc);
+int task_normal_2points(out_t *o, func_t *f, double a, double xa, double ya, double xb, double yb);
 int task_line_parabola(out_t *o, func_t *f, double a, double b, double c, double m, double n);
 int task_equation(out_t *o, func_t *f, const char *left, const char *right);
 

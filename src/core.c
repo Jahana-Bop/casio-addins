@@ -496,6 +496,43 @@ int task_3points(out_t *o, func_t *f, double xa, double ya, double xb, double yb
     return analyse(o, f, clean(a, sc), clean(b, sc), clean(c, sc));
 }
 
+/* Normalparabel f(x)=x^2+bx+c (bzw. a bekannt, z.B. -1) durch zwei Punkte:
+ * a ist gegeben, also bleiben nur b und c -> zwei Gleichungen reichen. */
+int task_normal_2points(out_t *o, func_t *f, double a, double xa, double ya, double xb, double yb)
+{
+    f->valid = 0;
+    if (a == 0) { put(o, L_RESULT, "a darf nicht 0 sein."); return 1; }
+    if (xa == xb) {
+        put(o, L_RESULT, "Die x-Werte muessen");
+        put(o, L_RESULT, "verschieden sein.");
+        return 1;
+    }
+    put(o, L_HEAD, "Ansatz");
+    sb0(); sa("f(x)="); sfac(a); sa("x^2+bx+c"); emit(o, L_FORMULA);
+    if (a == 1) put(o, L_INFO, "Normalparabel: a=1, gesucht b und c");
+    else if (a == -1) put(o, L_INFO, "gespiegelte Normalparabel: a=-1");
+    else { sb0(); sa("a="); sn(a, 0); sa(" ist bekannt, gesucht b und c"); emit(o, L_INFO); }
+
+    put(o, L_HEAD, "Punkte einsetzen");
+    /* y = a*x^2 + b*x + c  ->  y - a*x^2 = b*x + c */
+    double ra = ya - a * xa * xa, rb = yb - a * xb * xb;
+    sb0(); sa("I:  "); sn(ya, 0); sa("="); sn(a, 0); sa("*"); sn(xa, 1); sa("^2"); sn(xa, 2); sa("b+c"); emit(o, L_TEXT);
+    sb0(); sa("II: "); sn(yb, 0); sa("="); sn(a, 0); sa("*"); sn(xb, 1); sa("^2"); sn(xb, 2); sa("b+c"); emit(o, L_TEXT);
+    put(o, L_INFO, "Zahlen ohne b, c nach links:");
+    sb0(); sa("I:  "); sn(ra, 0); sa("="); sn(xa, 0); sa("b+c"); emit(o, L_TEXT);
+    sb0(); sa("II: "); sn(rb, 0); sa("="); sn(xb, 0); sa("b+c"); emit(o, L_TEXT);
+
+    put(o, L_HEAD, "c eliminieren: II - I");
+    sb0(); sn(rb - ra, 0); sa("="); sn(xb - xa, 0); sa("b"); emit(o, L_TEXT);
+    double b = (rb - ra) / (xb - xa);
+    sb0(); sa("b="); sn(rb - ra, 0); sa("/"); sn(xb - xa, 1); sa("="); sn(b, 0); emit(o, L_RESULT);
+    put(o, L_INFO, "b in I einsetzen:");
+    double c = ra - b * xa;
+    sb0(); sa("c="); sn(ra, 0); sa("-"); sn(b, 1); sa("*"); sn(xa, 1); sa("="); sn(c, 0); emit(o, L_RESULT);
+    double sc = qabs(ya) + qabs(yb) + qabs(a * xa * xa) + qabs(a * xb * xb);
+    return analyse(o, f, a, clean(b, sc), clean(c, sc));
+}
+
 int task_line_parabola(out_t *o, func_t *f, double a, double b, double c, double m, double n)
 {
     f->valid = 0; f->npts = 0;

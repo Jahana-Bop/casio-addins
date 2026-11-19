@@ -1,0 +1,246 @@
+## QUADFKT fuer ClassPad II (fx-CP400) - quadratische Funktionen mit Rechenweg.
+## Das CAS des ClassPad rechnet exakt (Brueche, Wurzeln), "gerundet" zeigt Dezimalzahlen.
+## Variablen: f = Funktion, qa/qb/qc = a,b,c, qd = Diskriminante, hf = 1 wenn f untersucht wird
+Do
+ClrText
+Print "== QUADFKT =="
+Print "1 Funktion untersuchen"
+Print "2 Gleichung loesen"
+Print "3 Scheitel + Punkt"
+Print "4 Nullstellen + Punkt"
+Print "5 Drei Punkte"
+Print "6 Gerade + Parabel"
+Print "0 Ende"
+Input m,"Auswahl 0-6","QUADFKT"
+DelVar x
+0⇒hf
+## ---------- 1: Funktion eintippen ----------
+If m=1
+Then
+Input f,"f(x)= z.B. 2(x-3)^2+6","Funktion"
+1⇒hf
+IfEnd
+## ---------- 2: Gleichung ----------
+If m=2
+Then
+Input l,"linke Seite, z.B. 4x^2","Gleichung"
+Input r,"rechte Seite, z.B. 8(x-4)^2+12","Gleichung"
+ClrText
+Print "Gleichung:"
+Print l=r
+Print "Alles nach links (=0):"
+expand(l-r)⇒g
+Print g
+Print "faktorisiert:"
+Print factor(g)
+Print "Loesungen:"
+Print solve(l=r,x)
+Print "gerundet:"
+Print approx(solve(l=r,x))
+Pause
+IfEnd
+## ---------- 3: Scheitel + Punkt ----------
+If m=3
+Then
+Input xs,"Scheitel xs","Scheitel+Punkt"
+Input ys,"Scheitel ys","Scheitel+Punkt"
+Input px,"Punkt x","Scheitel+Punkt"
+Input py,"Punkt y","Scheitel+Punkt"
+ClrText
+Print "Ansatz Scheitelform:"
+Print "f(x)=a(x-xs)^2+ys"
+Print "Punkt einsetzen und nach a"
+Print "aufloesen: a=(py-ys)/(px-xs)^2"
+(py-ys)/(px-xs)^2⇒qa
+Print "a ="
+Print qa
+qa*(x-xs)^2+ys⇒f
+Pause
+1⇒hf
+IfEnd
+## ---------- 4: Nullstellen + Punkt ----------
+If m=4
+Then
+Input x1,"Nullstelle x1","Nullstellen+Punkt"
+Input x2,"Nullstelle x2","Nullstellen+Punkt"
+Input px,"Punkt x","Nullstellen+Punkt"
+Input py,"Punkt y","Nullstellen+Punkt"
+ClrText
+Print "Ansatz Linearfaktorform:"
+Print "f(x)=a(x-x1)(x-x2)"
+Print "Punkt einsetzen:"
+Print "a=py/((px-x1)(px-x2))"
+py/((px-x1)*(px-x2))⇒qa
+Print "a ="
+Print qa
+qa*(x-x1)*(x-x2)⇒f
+Pause
+1⇒hf
+IfEnd
+## ---------- 5: drei Punkte ----------
+If m=5
+Then
+Input p1,"Punkt 1: x","3 Punkte"
+Input q1,"Punkt 1: y","3 Punkte"
+Input p2,"Punkt 2: x","3 Punkte"
+Input q2,"Punkt 2: y","3 Punkte"
+Input p3,"Punkt 3: x","3 Punkte"
+Input q3,"Punkt 3: y","3 Punkte"
+ClrText
+If p1=p2 or p1=p3 or p2=p3
+Then
+Print "Fehler: zwei Punkte haben"
+Print "das gleiche x!"
+Pause
+Else
+Print "Ansatz f(x)=ax^2+bx+c"
+Print "Punkte einsetzen ergibt LGS:"
+Print "(x^2  x  1) * (a b c) = y"
+[[p1^2,p1,1][p2^2,p2,1][p3^2,p3,1]]⇒mk
+[[q1][q2][q3]]⇒mv
+Print mk
+Print mv
+Print "Loesung (a b c):"
+mk^(-1)*mv⇒ml
+Print ml
+ml[1,1]*x^2+ml[2,1]*x+ml[3,1]⇒f
+Pause
+1⇒hf
+IfEnd
+IfEnd
+## ---------- 6: Gerade + Parabel ----------
+If m=6
+Then
+Input f,"Parabel f(x)=","Gerade+Parabel"
+Input g,"Gerade g(x)=","Gerade+Parabel"
+ClrText
+Print "Gleichsetzen f(x)=g(x),"
+Print "alles nach links:"
+expand(f-g)⇒h
+Print h
+Print "= 0"
+diff(h,x,2)/2⇒qa
+diff(h,x)|x=0⇒qb
+h|x=0⇒qc
+If qa=0
+Then
+Print "Keine Parabel-Gleichung."
+Print solve(f=g,x)
+Else
+Print "a, b, c ="
+Print {qa,qb,qc}
+qb^2-4*qa*qc⇒qd
+Print "D = b^2-4ac ="
+Print qd
+If qd<0
+Then
+Print "D<0: kein Schnittpunkt"
+Print "(Passante)"
+IfEnd
+If qd=0
+Then
+-qb/(2*qa)⇒x1
+Print "D=0: ein Beruehrpunkt"
+Print "(Tangente) B(x|y):"
+Print {x1,g|x=x1}
+IfEnd
+If qd>0
+Then
+Print "D>0: zwei Schnittpunkte"
+Print "(Sekante)"
+(-qb-√(qd))/(2*qa)⇒x1
+(-qb+√(qd))/(2*qa)⇒x2
+Print "S1(x|y):"
+Print {x1,g|x=x1}
+Print "S2(x|y):"
+Print {x2,g|x=x2}
+Print "gerundet:"
+Print approx({x1,g|x=x1})
+Print approx({x2,g|x=x2})
+IfEnd
+IfEnd
+Pause
+IfEnd
+## ---------- Untersuchung von f (nach 1, 3, 4, 5) ----------
+If hf=1
+Then
+ClrText
+diff(f,x,2)/2⇒qa
+diff(f,x)|x=0⇒qb
+f|x=0⇒qc
+If qa=0 or diff(f,x,3)≠0
+Then
+Print "Das ist keine quadratische"
+Print "Funktion!"
+Print f
+Else
+Print "f(x) ="
+Print f
+Print "Allgemeine Form:"
+Print expand(f)
+Print "a, b, c ="
+Print {qa,qb,qc}
+If qa>0
+Then
+Print "a>0: nach oben geoeffnet"
+Else
+Print "a<0: nach unten geoeffnet"
+IfEnd
+If abs(qa)>1
+Then
+Print "|a|>1: gestreckt"
+IfEnd
+If abs(qa)<1
+Then
+Print "|a|<1: gestaucht"
+IfEnd
+Print "y-Achse: f(0) = c ="
+Print qc
+Pause
+ClrText
+Print "-- Scheitelpunkt --"
+Print "xs = -b/(2a) ="
+-qb/(2*qa)⇒xs
+Print xs
+Print "ys = f(xs) ="
+f|x=xs⇒ys
+Print ys
+Print "S(xs|ys) ="
+Print {xs,ys}
+Print "Scheitelform a(x-xs)^2+ys:"
+Print qa*(x-xs)^2+ys
+Pause
+ClrText
+Print "-- Nullstellen --"
+Print "D = b^2-4ac ="
+qb^2-4*qa*qc⇒qd
+Print qd
+If qd<0
+Then
+Print "D<0: keine Nullstelle"
+IfEnd
+If qd=0
+Then
+Print "D=0: eine Nullstelle x=xs"
+Print xs
+Print "Linearfaktorform:"
+Print qa*(x-xs)^2
+IfEnd
+If qd>0
+Then
+Print "D>0: zwei Nullstellen"
+Print "x = (-b ± √D)/(2a)"
+(-qb-√(qd))/(2*qa)⇒x1
+(-qb+√(qd))/(2*qa)⇒x2
+Print {x1,x2}
+Print "gerundet:"
+Print approx({x1,x2})
+Print "Linearfaktorform:"
+Print qa*(x-x1)*(x-x2)
+IfEnd
+IfEnd
+Pause
+IfEnd
+LpWhile m≠0
+ClrText
+Print "QUADFKT beendet."

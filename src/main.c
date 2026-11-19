@@ -102,7 +102,7 @@ static int menu(const char *ttl, const char **items, int n, int sel)
             int y = top + (i - off) * rowh;
             if (i == sel) drect(0, y - 2, DWIDTH - 1, y + rowh - 3, COL_HL);
             char num[8];
-            itoa_s(i + 1, num);
+            itoa_s(i + 1 == 10 ? 0 : i + 1, num);    /* Punkt 10 hat die Taste 0 */
             strcat(num, ":");
             dtext(10, y + 1, COL_HEAD, num);
             dtext(34, y + 1, C_BLACK, items[i]);
@@ -115,6 +115,7 @@ static int menu(const char *ttl, const char **items, int n, int sel)
         key_event_t e = getkey();
         int d = keydigit(e.key);
         if (d >= 1 && d <= n) return d - 1;
+        if (d == 0 && n >= 10) return 9;    /* Taste 0 = Punkt 10 */
         switch (e.key) {
         case KEY_UP: sel = (sel + n - 1) % n; break;
         case KEY_DOWN: sel = (sel + 1) % n; break;
@@ -153,12 +154,18 @@ static const char *keytext(int key)
     return NULL;
 }
 
-/* Rueckgabe 1 = bestaetigt, 0 = abgebrochen */
-static int form(const char *ttl, const char *h1, const char *h2, field_t *f, int n)
+/* Rueckgabe 1 = bestaetigt, 0 = abgebrochen.
+ * pre: Text, der im ersten Feld schon vorbelegt ist (oder NULL) */
+static int form_pre(const char *ttl, const char *h1, const char *h2, field_t *f, int n, const char *pre)
 {
     int cur = 0;
     const char *err = NULL;
     for (int i = 0; i < n; i++) f[i].buf[0] = 0;
+    if (pre) {
+        strncpy(f[0].buf, pre, sizeof(f[0].buf) - 1);
+        f[0].buf[sizeof(f[0].buf) - 1] = 0;
+        cur = n > 1 ? 1 : 0;    /* gleich im zweiten Feld anfangen */
+    }
     for (;;) {
         dclear(C_WHITE);
         title(ttl);
@@ -223,6 +230,12 @@ static int form(const char *ttl, const char *h1, const char *h2, field_t *f, int
         }
         }
     }
+}
+
+/* Eingabemaske ohne Vorbelegung */
+static int form(const char *ttl, const char *h1, const char *h2, field_t *f, int n)
+{
+    return form_pre(ttl, h1, h2, f, n, NULL);
 }
 
 /* ---------------- Graph ---------------- */
@@ -495,27 +508,37 @@ static void run_task(int i)
         break;
     }
     case 5: {
+        /* a ist vorbelegt mit 1 (Normalparabel); fuer nach unten offen -1 eintippen */
+        field_t f[5] = { { "a", 0, "", 0 }, { "P1 x", 0, "", 0 }, { "P1 y", 0, "", 0 },
+                         { "P2 x", 0, "", 0 }, { "P2 y", 0, "", 0 } };
+        if (!form_pre("Normalparabel + 2 Punkte", "f(x)=x^2+bx+c  (a=1, nach unten: -1)",
+                      "und zwei Punkte der Parabel", f, 5, "1")) return;
+        task_normal_2points(&OUT, &FN, f[0].val, f[1].val, f[2].val, f[3].val, f[4].val);
+        results("Normalparabel + 2 Punkte");
+        break;
+    }
+    case 6: {
         field_t f[5] = { { "a", 0, "", 0 }, { "b", 0, "", 0 }, { "c", 0, "", 0 }, { "m", 0, "", 0 }, { "n", 0, "", 0 } };
         if (!form("Gerade + Parabel", "Parabel y=ax^2+bx+c", "Gerade  y=mx+n", f, 5)) return;
         task_line_parabola(&OUT, &FN, f[0].val, f[1].val, f[2].val, f[3].val, f[4].val);
         results("Gerade + Parabel");
         break;
     }
-    case 6: {
+    case 7: {
         field_t f[3] = { { "a", 0, "", 0 }, { "b", 0, "", 0 }, { "c", 0, "", 0 } };
         if (!form("Allgemeine Form", "f(x)=ax^2+bx+c", NULL, f, 3)) return;
         task_general(&OUT, &FN, f[0].val, f[1].val, f[2].val);
         results("Allgemeine Form");
         break;
     }
-    case 7: {
+    case 8: {
         field_t f[3] = { { "a", 0, "", 0 }, { "xs", 0, "", 0 }, { "ys", 0, "", 0 } };
         if (!form("Scheitelpunktform", "f(x)=a(x-xs)^2+ys", NULL, f, 3)) return;
         task_vertexform(&OUT, &FN, f[0].val, f[1].val, f[2].val);
         results("Scheitelpunktform");
         break;
     }
-    case 8: {
+    case 9: {
         field_t f[3] = { { "a", 0, "", 0 }, { "x1", 0, "", 0 }, { "x2", 0, "", 0 } };
         if (!form("Linearfaktorform", "f(x)=a(x-x1)(x-x2)", NULL, f, 3)) return;
         task_factorform(&OUT, &FN, f[0].val, f[1].val, f[2].val);
@@ -539,11 +562,12 @@ int main(void)
 
     static const char *items[] = {
         "Funktion eingeben", "Gleichung loesen", "Scheitel + Punkt", "Nullstellen + Punkt",
-        "3 Punkte", "Gerade + Parabel", "Allgemeine Form", "Scheitelpunktform", "Linearfaktorform",
+        "3 Punkte", "Normalparabel + 2 Punkte", "Gerade + Parabel", "Allgemeine Form",
+        "Scheitelpunktform", "Linearfaktorform",
     };
     int sel = 0;
     for (;;) {
-        sel = menu("QUADFKT - Quadratische Funktionen", items, 9, sel);
+        sel = menu("QUADFKT - Quadratische Funktionen", items, 10, sel);
         if (sel < 0) return 1;
         run_task(sel);
     }
