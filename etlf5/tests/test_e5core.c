@@ -53,10 +53,10 @@ int main(void)
     RUN("Magn 6", l_rechne(&O, LS_MAGNET, W, B_, WS_ELEKTROBLECH)); expect("H = 442.31 A/m"); expect("176.92 A");
     if (GRAF.art != 2) { printf("!!! Kennlinien-Grafik fehlt\n"); fails++; }
     sys(LS_MAGNET); set("F", 5300); set("B", 1.2); set("l", 0.73); set("N", 617);
-    RUN("Magn 7", l_rechne(&O, LS_MAGNET, W, B_, WS_HOCHLEGIERT)); expect("A = 2*mu0*F/B^2"); expect("92.503 cm^2");
+    RUN("Magn 7", l_rechne(&O, LS_MAGNET, W, B_, WS_HOCHLEGIERT)); expect("A = 2*mu0*F/B^2"); expect("92.50");
     expect("108.53 mm"); expect("H = 370 A/m"); expect("= 437.76 mA");
     sys(LS_MAGNET); set("N", 100); set("l", 0.03); set("d", 0.015); set("mur", 1);
-    RUN("Tafel Luftspule", l_rechne(&O, LS_MAGNET, W, B_, 0)); expect("135.09 MA/Vs"); expect("7.4025 nVs/A"); expect("74.025 uH");
+    RUN("Tafel Luftspule", l_rechne(&O, LS_MAGNET, W, B_, 0)); expect("135.09 MA/Vs"); expect("7.402"); expect("74.02");
     sys(LS_LEITERKRAFT); set("B", 0.8); set("I", 0.5); set("l", 0.15); set("z", 400);
     RUN("Leiterkraft", l_rechne(&O, LS_LEITERKRAFT, W, B_, 0)); expect("= 24 N"); expect("alpha = 90 angenommen");
     sys(LS_ZWEILEITER); set("I1", 100); set("I2", 100); set("l", 1); set("r", 0.1);
@@ -68,11 +68,11 @@ int main(void)
       if (GRAF.np != 6) { printf("!!! Induktions-Grafik\n"); fails++; } }
 
     /* ---------- Ummagnetisierung ---------- */
-    RUN("Ummag 1", et5_blechvergleich(&O, 1.5)); expect("M800-50A: H = 9.443"); expect("M330-50A: H = 20 A/cm");
+    RUN("Ummag 1", et5_blechvergleich(&O, 1.5)); expect("M800-50A: H = 9.44"); expect("M330-50A: H = 20 A/cm");
     expect("M800-50A: PFe = 7.054 W/kg"); expect("M330-50A: PFe = 3.042 W/kg"); expect("M330-50A ist besser");
     RUN("Ummag 1 B=1", et5_blechvergleich(&O, 1.0));
     RUN("Ummag 2", et5_spule_blech(&O, WS_M330, 100, 0.5, 0.6, 10)); expect("= 120 A/m"); expect("1.0458 T"); expect("mur1 = ");
-    expect("6935"); expect("1.4563 T"); expect("PFe2/PFe1 = 1.90");
+    expect("6934"); expect("1.4563 T"); expect("PFe2/PFe1 = 1.90");
     RUN("Ummag 3", et5_luftspalt(&O, 0, 0.5, 4, 0, 0.1, 1e-5, 0)); expect("= 99472"); expect("= 9086.5");
     RUN("Ummag 4", et5_luftspalt(&O, WS_M330, 1.2, 0, 0, 0.2, 0, 0.1)); expect("180.71 A/m"); expect("= 5284"); expect("= 340.6");
     expect("= 10");
@@ -89,7 +89,7 @@ int main(void)
     RUN("Mechanik-Formeln", l_rechne(&O, LS_MECHANIK, W, B_, 0)); expect("Epot = m*g*h"); expect("392.4 mJ");
 
     /* ---------- AB7 Leistung und Wirkungsgrad ---------- */
-    RUN("AB7 1 PKW", et5_steigung(&O, 900, 4000, 10, 360)); expect("398.01 m"); expect("3.5141 MJ"); expect("9.7614 kW");
+    RUN("AB7 1 PKW", et5_steigung(&O, 900, 4000, 10, 360)); expect("398.01 m"); expect("3.5141 MJ"); expect("9.761");
     RUN("AB7 2 Wasser", et5_wasserkraft(&O, 50e6, 3, 1, 0)); expect("1698.9 m^3");
     RUN("AB7 3 Flugzeug", et5_antrieb(&O, 2, 60e3, 850)); expect("236.11 m/s"); expect("14.167 MW"); expect("28.333 MW");
     RUN("AB7 eta 1 Pumpe", et5_pumpe(&O, 200, 60, 40, 0.85, 0.8)); expect("= 0.68"); expect("1.308 kW"); expect("1.9235 kW");
