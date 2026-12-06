@@ -1,11 +1,17 @@
 # Baut QUADFKT.g3a automatisch auf einem GitHub-Server (Ubuntu).
 # Start: bei jedem Hochladen (push) oder von Hand unter "Actions" -> "Run workflow".
-# Ergebnis: unter "Actions" -> letzter Lauf -> "Artifacts" -> QUADFKT (ZIP mit der .g3a).
+# Ergebnis: unter "Actions" -> letzter Lauf -> "Artifacts" -> Add-ins (ZIP mit den .g3a).
+# Auf dem Zweig main wird ausserdem die Download-Seite (Release "aktuell") erneuert,
+# aber nur wenn alle Tests bestanden sind.
 name: Add-in bauen
 
 on:
   push:
   workflow_dispatch:
+
+# Recht, Releases anzulegen (fuer die Download-Seite)
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -71,6 +77,7 @@ jobs:
       # Tests des Rechenkerns am PC (Aufgaben vom Arbeitsblatt).
       # Ein Fehler hier stoppt den Bau nicht, steht aber rot im Protokoll.
       - name: Rechenkern testen
+        id: t_quadfkt
         continue-on-error: true
         run: make -f Makefile.tests || { echo "::error title=Test fehlgeschlagen::Ordner $(basename "$PWD") - siehe Protokoll dieses Schritts"; exit 1; }
 
@@ -83,6 +90,7 @@ jobs:
 
       # ---------- zweites Add-in: MASCHE (Maschenstromanalyse) ----------
       - name: MASCHE Rechenkern testen
+        id: t_masche
         continue-on-error: true
         working-directory: masche
         run: make -f Makefile.tests || { echo "::error title=Test fehlgeschlagen::Ordner $(basename "$PWD") - siehe Protokoll dieses Schritts"; exit 1; }
@@ -93,6 +101,7 @@ jobs:
 
       # ---------- Spiel PARABEL (Mathe-Training) ----------
       - name: PARABEL Aufgaben testen
+        id: t_parabel
         continue-on-error: true
         working-directory: parabel
         run: make -f Makefile.tests || { echo "::error title=Test fehlgeschlagen::Ordner $(basename "$PWD") - siehe Protokoll dieses Schritts"; exit 1; }
@@ -108,6 +117,7 @@ jobs:
 
       # ---------- MESSAB (Messabweichung und Messunsicherheit) ----------
       - name: MESSAB Rechenkern testen
+        id: t_messab
         continue-on-error: true
         working-directory: messab
         run: make -f Makefile.tests || { echo "::error title=MESSAB-Test fehlgeschlagen::siehe Protokoll"; exit 1; }
@@ -118,6 +128,7 @@ jobs:
 
       # ---------- ETLF1 (ET Grundlagen, Lernfeld 1) ----------
       - name: ETLF1 Rechenkern testen
+        id: t_etlf1
         continue-on-error: true
         working-directory: etlf1
         run: make -f Makefile.tests || { echo "::error title=ETLF1-Test fehlgeschlagen::siehe Protokoll"; exit 1; }
@@ -140,3 +151,31 @@ jobs:
           name: Add-ins
           path: ergebnis/*.g3a
           if-no-files-found: warn
+
+      # ---------- Download-Seite fuer die Klasse ----------
+      # Nur auf main, nur wenn alles gebaut wurde und alle Tests bestanden sind.
+      # Das Release "aktuell" wird jedes Mal ersetzt, damit die Links in der README
+      # (releases/latest/download/...) immer auf den neuesten Stand zeigen.
+      - name: Download-Seite aktualisieren
+        if: >-
+          success() && github.ref == 'refs/heads/main' &&
+          steps.t_quadfkt.outcome == 'success' && steps.t_masche.outcome == 'success' &&
+          steps.t_parabel.outcome == 'success' && steps.t_messab.outcome == 'success' &&
+          steps.t_etlf1.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd ergebnis
+          test "$(ls *.g3a | wc -l)" -eq 6
+          zip -j Alle-Addins-fx-CG50.zip *.g3a
+          zip -j ClassPad-Programme.zip ../classpad/xcp/*.xcp ../classpad/ANLEITUNG.txt
+          {
+            echo "Neuester Stand vom $(TZ=Europe/Berlin date '+%d.%m.%Y, %H:%M') Uhr (Commit ${GITHUB_SHA::7})."
+            echo
+            echo "**fx-CG50:** \`.g3a\`-Dateien (oder die ZIP entpackt) per USB direkt ins Hauptverzeichnis des Rechners kopieren."
+            echo "**ClassPad II:** ClassPad-Programme.zip, dort zuerst ANLEITUNG.txt lesen."
+            echo
+            echo "Aenderungen: $(git log -1 --format=%s)"
+          } > notes.md
+          gh release delete aktuell --cleanup-tag --yes || true
+          gh release create aktuell *.g3a Alle-Addins-fx-CG50.zip ClassPad-Programme.zip --target "$GITHUB_SHA" --title "Add-ins (neuester Stand)" --notes-file notes.md --latest

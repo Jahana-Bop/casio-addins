@@ -1,0 +1,105 @@
+# Casio-Add-ins für Mathe und Elektrotechnik
+
+Programme für den **Casio fx-CG50** (läuft auch auf OS 3.81), die Aufgaben **mit Rechenweg** lösen, so wie man sie im Heft aufschreibt. Dazu gibt es Versionen für den **ClassPad II (fx-CP400)**.
+
+> ⚠️ Add-ins und eigene Programme sind im **Prüfungsmodus gesperrt**. Sie sind zum Üben und Kontrollieren gedacht, nicht für die Klassenarbeit. Prüft die Ergebnisse trotzdem selbst: Für Fehler übernehme ich keine Haftung.
+
+## ⬇️ Download
+
+**[➜ Alle Add-ins für den fx-CG50 als ZIP](../../releases/latest/download/Alle-Addins-fx-CG50.zip)**
+
+Einzeln:
+
+| | Add-in | Wofür | Download |
+|---|---|---|---|
+| <img src="etlf1/assets-cg/icon-sel.png" width="69"> | **ET LF1** | Elektrotechnik LF1: Schaltungen, Teiler, Quellen, Leistung, Brücke, Zweipol | [ETLF1.g3a](../../releases/latest/download/ETLF1.g3a) |
+| <img src="messab/assets-cg/icon-sel.png" width="69"> | **Messab** | Messabweichung, Messunsicherheit, Statistik, Normalverteilung | [MESSAB.g3a](../../releases/latest/download/MESSAB.g3a) |
+| <img src="masche/assets-cg/icon-sel.png" width="69"> | **Masche** | Maschenstromanalyse mit 2 oder 3 Maschen | [MASCHE.g3a](../../releases/latest/download/MASCHE.g3a) |
+| <img src="assets-cg/icon-sel.png" width="69"> | **Quadfkt** | Quadratische Funktionen untersuchen, mit Graph | [QUADFKT.g3a](../../releases/latest/download/QUADFKT.g3a) |
+| <img src="parabel/assets-cg/icon-sel.png" width="69"> | **Parabel** | Mathe-Training zu Parabeln mit Sternen und Highscore | [PARABEL.g3a](../../releases/latest/download/PARABEL.g3a) |
+| <img src="mythos/assets-cg/icon-sel.png" width="69"> | **Mythos** | Spiel: mit Mathe-Aufgaben gegen griechische Monster | [MYTHOS.g3a](../../releases/latest/download/MYTHOS.g3a) |
+
+**ClassPad II:** [ClassPad-Programme.zip](../../releases/latest/download/ClassPad-Programme.zip) (Quadfkt, Masche, Parabel, Mythos). Unbedingt die [Anleitung für den ClassPad](classpad/ANLEITUNG.txt) lesen, weil dort ein Extra-Schritt nötig ist.
+
+Die Downloads werden nach jeder Änderung automatisch neu gebaut und getestet. Ältere Stände findet ihr unter [Releases](../../releases).
+
+## 📲 Auf den fx-CG50 kopieren
+
+1. Rechner per USB-Kabel an den PC anschließen.
+2. Auf dem Rechner erscheint „Select Connection Mode“: **F1** (USB Flash) drücken.
+3. Am PC erscheint ein neues Laufwerk. Die `.g3a`-Dateien **direkt** hineinkopieren, nicht in einen Unterordner. Wer die ZIP-Datei geladen hat, muss sie vorher entpacken.
+4. Das Laufwerk am PC **auswerfen** und warten, bis der Rechner fertig ist.
+5. **MENU** drücken: Die neuen Symbole stehen ganz unten im Hauptmenü.
+
+Für ein Update kopiert ihr die neue Datei einfach drüber. **Löschen** geht so: MENU → *Memory* → F1 *Storage Memory* → Datei auswählen → F1 (SEL) → F6 (DEL).
+
+## 🧮 Was die Add-ins können
+
+### ET LF1: Elektrotechnik Grundlagen
+- **Schaltung als Formel:** Ihr tippt die Schaltung so ein, wie man sie aufschreibt, z. B. `R1||R2+R3`. Dabei ist F1 = R, F2 = `||` (parallel) und `+` = Reihe; Klammern sind erlaubt. Der Rechner zeigt den Rechenweg mit Bruchstrich, etwa R12 = R1·R2/(R1+R2). Gebt ihr eine Spannung oder einen Strom vor, verteilt er alle Teilströme und Teilspannungen. Verhältnisse wie U8/UE gibt er auch als Bruch aus.
+- **Zweipoltheorie:** Ersatzspannungsquelle (UQ, Ri), Grundstromkreis mit RL, RL für eine gewünschte Leistung.
+- **Widerstände:** Reihe und parallel, auch mit Leitwerten (z. B. `0.8mS`).
+- **Teiler:** belasteter Spannungsteiler, Poti mit Kennlinie, Stromteiler.
+- **Quellen:** Ri/UQ/Ik, Quellen in Reihe und parallel, Akku-Anlagen, U/I-Diagramm.
+- **Leistung:** P, Verlustleistung, Wirkungsgrad, Anpassung, elektrische Arbeit.
+- **Brückenschaltung**, **Transistor-Arbeitspunkt**, **Formelsammlung**.
+- **Netzwerk-Kontrolle:** Schaltungen mit mehreren Quellen über Knotennummern eingeben, um eigene Ergebnisse zu prüfen.
+
+Einheiten tippt ihr über die F-Tasten: F1 = k, F2 = M, F3 = m, F4 = µ, F5 = S.
+
+### Messab: Messabweichung und Messunsicherheit
+Absolute und relative Messabweichung, Mittelwert, Standardabweichung s und σ, Vertrauensbereich, Histogramm mit Klassen, Normalverteilung mit Grafik, Fehlerfortpflanzung mit eigener Formel, Messgeräte-Fehler und die Theorie aus den Folien.
+
+### Masche: Maschenstromanalyse
+Schritt für Schritt wie im Unterricht: Bauteile eingeben, Verknüpfungen, Maschensätze, dann der komplette Lösungsweg mit allen Strömen. Ein Beispiel aus dem Heft ist eingebaut.
+
+### Quadfkt: Quadratische Funktionen
+Funktion eingeben (z. B. `2(x-3)^2+6`) und Scheitel, Nullstellen und alle Formen mit Rechenweg bekommen. Außerdem:
+- Gleichungen lösen
+- Funktion aus Scheitel + Punkt, Nullstellen + Punkt, 3 Punkten oder Normalparabel + 2 Punkten
+- Schnitt Gerade/Parabel
+- Graph mit Trace und Zoom, Wertetabelle
+
+### Parabel und Mythos
+Zum Üben: Parabel hat einen Lern-Modus mit Tipps, Training mit Zeitlimit und Sprint. In Mythos kämpft ihr mit richtig gelösten Aufgaben gegen Monster.
+
+## ⌨️ Bedienung (gilt für alle Add-ins)
+
+| Taste | Funktion |
+|---|---|
+| ▲ ▼ / EXE | im Menü auswählen |
+| ◀ ▶ | Cursor im Eingabefeld bewegen, im Rechenweg seitenweise blättern |
+| DEL / AC | Zeichen löschen / ganzes Feld leeren |
+| F1 … F6 | Funktionen in der unteren Leiste (Graph, Eingabe ändern, …) |
+| EXIT | einen Schritt zurück |
+| MENU | ins Casio-Hauptmenü. Beim Zurückkommen ist alles noch da |
+| SHIFT + AC/ON | Rechner ausschalten. Nach 5 Minuten ohne Tastendruck schaltet er sich selbst ab |
+
+Quadfkt, Messab und ET LF1 merken sich die letzten Eingaben und das **letzte Ergebnis**, auch nach dem Ausschalten oder einem Wechsel in eine andere App. Das Ergebnis steht im Hauptmenü unter „Letztes Ergebnis anzeigen“.
+
+## ❓ Probleme
+
+- **Add-in erscheint nicht im Menü:** Die Datei liegt in einem Unterordner oder die ZIP war nicht entpackt. Die `.g3a` gehört direkt ins Hauptverzeichnis des Rechners.
+- **Rechenweg passt nicht auf den Bildschirm:** Mit ▲ ▼ scrollen. Zu breite Brüche erscheinen in normaler Schreibweise mit `/`.
+- **Fehler gefunden?** Ein Foto vom Bildschirm und die Eingabe an mich schicken, oder hier ein [Issue](../../issues) anlegen.
+
+---
+
+<details>
+<summary><b>Für Bastler: selbst bauen</b></summary>
+
+Die Add-ins sind in C geschrieben, mit dem [fxSDK](https://git.planet-casio.com/Lephenixnoir/fxsdk) und [gint](https://git.planet-casio.com/Lephenixnoir/gint) von Lephenixnoir. Für neuere fx-CG50 (OS 3.81) wird gint mit einem Display-Fix gebaut, siehe [.github/workflows/build.yml](.github/workflows/build.yml).
+
+- Bei jedem Hochladen baut GitHub Actions alle Add-ins, testet die Rechenkerne und aktualisiert danach die Downloads.
+- Bauen am eigenen PC: [ANLEITUNG.md](ANLEITUNG.md) (WSL + fxSDK), danach `fxsdk build-cg` im jeweiligen Ordner.
+- Tests am PC: `make -f Makefile.tests` im jeweiligen Ordner. Die Rechenkerne werden dabei mit den Aufgaben von den Arbeitsblättern geprüft.
+
+| Ordner | Inhalt |
+|---|---|
+| `src/` | Quadfkt (Rechenkern `core.c`, wird auch von Messab und ET LF1 genutzt) |
+| `etlf1/`, `messab/`, `masche/`, `parabel/`, `mythos/` | die anderen Add-ins |
+| `common/` | gemeinsame Teile: Tasten, Ausschalten, Speichern, Bruch-Darstellung |
+| `classpad/` | ClassPad-Versionen und das Werkzeug zum Erzeugen der `.xcp`-Dateien |
+| `tests/` | Ersatz-Header für Syntax-Tests ohne Rechner |
+
+</details>
