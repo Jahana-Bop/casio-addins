@@ -137,12 +137,23 @@ jobs:
         working-directory: etlf1
         run: fxsdk build-cg
 
+      # ---------- ETLF5 (Magnetisches Feld, Arbeit, Energie, Leistung - Lernfeld 5) ----------
+      - name: ETLF5 Rechenkern testen
+        id: t_etlf5
+        continue-on-error: true
+        working-directory: etlf5
+        run: make -f Makefile.tests || { echo "::error title=ETLF5-Test fehlgeschlagen::siehe Protokoll"; exit 1; }
+
+      - name: ETLF5 bauen
+        working-directory: etlf5
+        run: fxsdk build-cg
+
       # Alle fertigen Add-ins in einem Download (ohne Ordner, direkt die .g3a-Dateien)
       - name: Add-ins einsammeln
         if: always()
         run: |
           mkdir -p ergebnis
-          cp -v QUADFKT.g3a masche/MASCHE.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a messab/MESSAB.g3a etlf1/ETLF1.g3a ergebnis/ 2>&1 || true
+          cp -v QUADFKT.g3a masche/MASCHE.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a messab/MESSAB.g3a etlf1/ETLF1.g3a etlf5/ETLF5.g3a ergebnis/ 2>&1 || true
 
       - name: Ergebnis bereitstellen
         if: always()
@@ -161,12 +172,12 @@ jobs:
           success() && github.ref == 'refs/heads/main' &&
           steps.t_quadfkt.outcome == 'success' && steps.t_masche.outcome == 'success' &&
           steps.t_parabel.outcome == 'success' && steps.t_messab.outcome == 'success' &&
-          steps.t_etlf1.outcome == 'success'
+          steps.t_etlf1.outcome == 'success' && steps.t_etlf5.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd ergebnis
-          test "$(ls *.g3a | wc -l)" -eq 6
+          test "$(ls *.g3a | wc -l)" -eq 7
           zip -j Alle-Addins-fx-CG50.zip *.g3a
           zip -j ClassPad-Programme.zip ../classpad/xcp/*.xcp ../classpad/ANLEITUNG.txt
           {
