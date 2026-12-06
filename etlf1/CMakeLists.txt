@@ -10,7 +10,7 @@ find_package(Gint 2.9 REQUIRED)
 
 add_executable(etlf1 src/main.c src/ecore.c ../messab/src/mcore.c ../src/core.c)
 target_compile_options(etlf1 PRIVATE -Wall -Wextra -Os -std=gnu11)
-target_include_directories(etlf1 PRIVATE src ../messab/src ../src)
+target_include_directories(etlf1 PRIVATE src ../messab/src ../src ../common)
 target_link_libraries(etlf1 Gint::Gint)
 
 if("${FXSDK_PLATFORM_LONG}" STREQUAL fxCG50)

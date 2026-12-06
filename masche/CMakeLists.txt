@@ -14,7 +14,7 @@ set(SOURCES
 
 add_executable(masche ${SOURCES})
 target_compile_options(masche PRIVATE -Wall -Wextra -Os -std=gnu11)
-target_include_directories(masche PRIVATE src)
+target_include_directories(masche PRIVATE src ../common)
 target_link_libraries(masche Gint::Gint)
 
 if("${FXSDK_PLATFORM_LONG}" STREQUAL fxCG50)

@@ -6,3 +6,10 @@ enum { KEY_F1=1,KEY_F2,KEY_F3,KEY_F4,KEY_F5,KEY_F6,KEY_SHIFT,KEY_OPTN,KEY_VARS,K
  KEY_MUL,KEY_DIV,KEY_1,KEY_2,KEY_3,KEY_PLUS,KEY_MINUS,KEY_0,KEY_DOT,KEY_EXP,KEY_NEG,KEY_EXE,KEY_ACON };
 typedef struct { int key; int type; int shift; int alpha; } key_event_t;
 key_event_t getkey(void);
+enum { KEYEV_NONE = 0, KEYEV_DOWN = 1, KEYEV_UP = 2, KEYEV_HOLD = 3 };
+enum { GETKEY_MOD_SHIFT = 0x0001, GETKEY_MOD_ALPHA = 0x0002, GETKEY_BACKLIGHT = 0x0004, GETKEY_MENU = 0x0008,
+       GETKEY_REP_ARROWS = 0x0010, GETKEY_MENU_DUPDATE = 0x0100, GETKEY_POWEROFF = 0x0400, GETKEY_DEFAULT = 0x05df };
+key_event_t getkey_opt(int options, volatile int *timeout);
+key_event_t pollevent(void);
+void clearevents(void);
+int keydown(int key);

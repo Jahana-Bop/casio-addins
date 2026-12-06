@@ -6,6 +6,8 @@
 #include <gint/keyboard.h>
 #include <string.h>
 #include "mcore.h"
+#include "geraet.h"     /* ../common: Tasten (MENU, Aus), Gedaechtnis, Datei */
+#include "mathe.h"      /* ../common: Brueche, Hochzahlen, Wurzeln im Rechenweg */
 
 /* ---------------- Farben & Layout ---------------- */
 #define COL_BAR    C_RGB(18, 6, 2)
@@ -30,7 +32,11 @@ static out_t OUT;
 enum { GR_KEINE = 0, GR_HIST, GR_NORMAL };
 static int GR = GR_KEINE;
 static hist_t HIST;
-static double NMU, NSIG, NA, NB;   /* Normalverteilung: mu, sigma, Bereich a..b */
+static struct { double mu, sig, a, b; } NV;   /* Normalverteilung: mu, sigma, Bereich a..b */
+#define NMU NV.mu
+#define NSIG NV.sig
+#define NA NV.a
+#define NB NV.b   /* Normalverteilung: mu, sigma, Bereich a..b */
 
 static int textw(const char *s)
 {
@@ -105,7 +111,7 @@ static int menu(const char *ttl, const char **items, int n, int sel)
         hint("Pfeile+EXE oder Ziffer waehlen   EXIT: zurueck");
         dupdate();
 
-        key_event_t e = getkey();
+        key_event_t e = taste();
         int d = keydigit(e.key);
         if (d >= 1 && d <= n) return d - 1;
         switch (e.key) {
@@ -153,18 +159,6 @@ static const char *keytext(key_event_t e, int term)
     return NULL;
 }
 
-/* DEL loescht ganze Woerter wie "sin(" auf einmal */
-static void del_last(char *b)
-{
-    static const char *TOK[] = { "sqrt(", "sin(", "cos(", "tan(", "exp(", "log(", "ln(", "abs(", "pi", "^2" };
-    size_t len = strlen(b);
-    for (unsigned i = 0; i < sizeof TOK / sizeof TOK[0]; i++) {
-        size_t l = strlen(TOK[i]);
-        if (len >= l && !strcmp(b + len - l, TOK[i])) { b[len - l] = 0; return; }
-    }
-    if (len) b[len - 1] = 0;
-}
-
 /* Feld pruefen. Rueckgabe NULL = ok, sonst Fehlertext */
 static const char *check_field(field_t *f)
 {
@@ -185,9 +179,10 @@ static const char *check_field(field_t *f)
 /* Rueckgabe 1 = bestaetigt, 0 = abgebrochen. Felder werden vorher geleert. */
 static int form(const char *ttl, const char *h1, const char *h2, field_t *f, int n)
 {
-    int cur = 0;
+    int cur = 0, pos;
     const char *err = NULL;
-    for (int i = 0; i < n; i++) f[i].buf[0] = 0;
+    for (int i = 0; i < n; i++) { f[i].buf[0] = 0; mem_holen(ttl, f[i].label, f[i].buf, sizeof f[i].buf); }
+    pos = (int)strlen(f[0].buf);
     for (;;) {
         dclear(C_WHITE);
         title(ttl);
@@ -204,13 +199,13 @@ static int form(const char *ttl, const char *h1, const char *h2, field_t *f, int
             dtext(5, yy + 3, C_BLACK, f[i].label);
             drect_border(bx, yy, DWIDTH - 6, yy + rowh - 3, i == cur ? COL_HL : C_WHITE,
                          1, i == cur ? COL_HEAD : COL_INFO);
-            /* zu langen Text vorne abschneiden, damit das Ende sichtbar bleibt */
-            const char *s = f[i].buf;
-            while (*s && textw(s) > DWIDTH - 6 - bx - 10) s++;
-            dtext(bx + 4, yy + 3, C_BLACK, s);
+            /* zu langen Text vorne abschneiden, damit der Cursor sichtbar bleibt */
+            int p0 = 0, cp = i == cur ? pos : (int)strlen(f[i].buf);
+            while (p0 < cp && g_cursor_x(f[i].buf + p0, cp - p0) > DWIDTH - 6 - bx - 10) p0++;
+            dtext(bx + 4, yy + 3, C_BLACK, f[i].buf + p0);
             if (i == cur) {
-                int cx = bx + 4 + textw(s);
-                drect(cx + 1, yy + 2, cx + 2, yy + rowh - 5, C_BLACK);
+                int cx = bx + 4 + g_cursor_x(f[i].buf + p0, pos - p0);
+                drect(cx, yy + 2, cx + 1, yy + rowh - 5, C_BLACK);
             }
         }
         if (n > maxrows) {
@@ -220,30 +215,25 @@ static int form(const char *ttl, const char *h1, const char *h2, field_t *f, int
             dtext_opt(DWIDTH - 6, LH + 8, COL_INFO, C_NONE, DTEXT_RIGHT, DTEXT_TOP, pos, -1);
         }
         if (err) dtext(5, DHEIGHT - LH - 1, COL_RES, err);
-        else hint("EXE: weiter  DEL/AC: loeschen  EXIT: zurueck");
+        else hint("EXE weiter  <- -> Cursor  DEL  AC leeren");
         dupdate();
 
-        key_event_t e = getkey();
+        key_event_t e = taste();
         err = NULL;
-        size_t len = strlen(f[cur].buf);
         const char *t = keytext(e, f[cur].term);
-        if (t) {
-            if (len + strlen(t) < sizeof(f[cur].buf)) strcat(f[cur].buf, t);
-            continue;
-        }
+        if (t) { g_einfuegen(f[cur].buf, sizeof f[cur].buf, &pos, t); continue; }
+        if (g_feld_taste(f[cur].buf, &pos, e.key)) continue;
         switch (e.key) {
         case KEY_XOT: err = "Hier keine Variable x eingeben."; break;
-        case KEY_DEL: del_last(f[cur].buf); break;
-        case KEY_ACON: f[cur].buf[0] = 0; break;
-        case KEY_UP: if (cur > 0) cur--; break;
-        case KEY_DOWN: if (cur < n - 1) cur++; break;
+        case KEY_UP: if (cur > 0) { cur--; pos = (int)strlen(f[cur].buf); } break;
+        case KEY_DOWN: if (cur < n - 1) { cur++; pos = (int)strlen(f[cur].buf); } break;
         case KEY_EXIT: return 0;
         case KEY_EXE:
             if ((err = check_field(&f[cur]))) break;
-            if (cur < n - 1) { cur++; break; }
+            if (cur < n - 1) { cur++; pos = (int)strlen(f[cur].buf); break; }
             for (int i = 0; i < n; i++)
-                if (check_field(&f[i])) { cur = i; err = "Feld ist leer oder falsch."; break; }
-            if (!err) return 1;
+                if (check_field(&f[i])) { cur = i; pos = (int)strlen(f[cur].buf); err = "Feld ist leer oder falsch."; break; }
+            if (!err) { for (int i = 0; i < n; i++) mem_merken(ttl, f[i].label, f[i].buf); return 1; }
             break;
         }
     }
@@ -340,7 +330,7 @@ static void grafik_hist(void)
         fkey(5, "ZURUECK");
         dupdate();
 
-        key_event_t e = getkey();
+        key_event_t e = taste();
         if (e.key == KEY_F1 && h->normal) kurve = !kurve;
         else if (e.key == KEY_F2) absolut = !absolut;
         else if (e.key == KEY_EXIT || e.key == KEY_F6 || e.key == KEY_EXE) return;
@@ -403,72 +393,32 @@ static void grafik_normal(void)
     fkey(5, "ZURUECK");
     dupdate();
     for (;;) {
-        key_event_t e = getkey();
+        key_event_t e = taste();
         if (e.key == KEY_EXIT || e.key == KEY_F6 || e.key == KEY_EXE) return;
     }
 }
 
 /* ---------------- Rechenweg anzeigen ---------------- */
-typedef struct { short li, off, len; } row_t;
-static row_t ROWS[MAXLINES * 2];
-static int NROWS;
-
-static void build_rows(void)
-{
-    int maxw = DWIDTH - 16;
-    NROWS = 0;
-    for (int i = 0; i < OUT.n && NROWS < MAXLINES * 2; i++) {
-        const char *s = OUT.l[i].t;
-        int ind = OUT.l[i].kind == L_HEAD ? 0 : 6;
-        int len = (int)strlen(s), pos = 0;
-        if (len == 0) { ROWS[NROWS++] = (row_t){ (short)i, 0, 0 }; continue; }
-        while (pos < len && NROWS < MAXLINES * 2) {
-            char tmp[LINELEN];
-            int take = len - pos;
-            for (;;) {
-                memcpy(tmp, s + pos, take); tmp[take] = 0;
-                if (textw(tmp) <= maxw - ind || take <= 1) break;
-                take--;
-            }
-            ROWS[NROWS++] = (row_t){ (short)i, (short)pos, (short)take };
-            pos += take;
-        }
-    }
-}
+static g_row_t ROWS[MAXLINES * 2];
+static char LETZT[40] = "";      /* Titel des letzten Ergebnisses (wird gespeichert) */
 
 static void results(const char *ttl)
 {
-    build_rows();
-    int top = 0;
+    static const int FARBE[5] = { C_BLACK, COL_HEAD, COL_RES, COL_INFO, COL_FORM };
+    static const int EINR[5] = { 12, 4, 12, 12, 12 };
+    int nrows = g_rows_bauen(&OUT, ROWS, MAXLINES * 2, DWIDTH - 16, LH);
+    if (ttl != LETZT) { LETZT[0] = 0; strncat(LETZT, ttl, sizeof LETZT - 1); }
+    int top = 0, y0 = LH + 7, ybot = DHEIGHT - LH - 6;
     for (;;) {
-        int y0 = LH + 7, rowh = LH;
-        int vis = (DHEIGHT - y0 - LH - 6) / rowh;
-        if (top > NROWS - vis) top = NROWS - vis;
+        if (top > nrows - 1) top = nrows - 1;
         if (top < 0) top = 0;
         dclear(C_WHITE);
         title(ttl);
-        for (int r = top; r < NROWS && r < top + vis; r++) {
-            line_t *l = &OUT.l[ROWS[r].li];
-            char tmp[LINELEN];
-            memcpy(tmp, l->t + ROWS[r].off, ROWS[r].len);
-            tmp[ROWS[r].len] = 0;
-            int y = y0 + (r - top) * rowh;
-            int col = C_BLACK, x = 12;
-            switch (l->kind) {
-            case L_HEAD:
-                col = COL_HEAD; x = 4;
-                if (ROWS[r].off == 0) drect(4, y + FH + 1, 4 + textw(tmp), y + FH + 1, COL_HEAD);
-                break;
-            case L_RESULT: col = COL_RES; break;
-            case L_INFO: col = COL_INFO; break;
-            case L_FORMULA: col = COL_FORM; break;
-            }
-            dtext(x, y, col, tmp);
-        }
-        if (NROWS > vis) {   /* Scrollbalken */
-            int h = DHEIGHT - y0 - LH - 8;
-            int bh = h * vis / NROWS; if (bh < 8) bh = 8;
-            int by = y0 + (h - bh) * top / (NROWS - vis);
+        int vis = g_rows_zeichnen(&OUT, ROWS, nrows, top, y0, ybot, FARBE, EINR);
+        if (nrows > vis) {   /* Scrollbalken */
+            int h = ybot - y0 - 2;
+            int bh = h * vis / nrows; if (bh < 8) bh = 8;
+            int by = y0 + (h - bh) * top / (nrows > 1 ? nrows - 1 : 1);
             drect(DWIDTH - 4, y0, DWIDTH - 2, y0 + h, COL_GRID);
             drect(DWIDTH - 4, by, DWIDTH - 2, by + bh, COL_HEAD);
         }
@@ -477,11 +427,11 @@ static void results(const char *ttl)
         fkey(5, "MENUE");
         dupdate();
 
-        key_event_t e = getkey();
+        key_event_t e = taste();
         if (e.key == KEY_UP) top--;
-        else if (e.key == KEY_DOWN) top++;
-        else if (e.key == KEY_LEFT) top -= vis - 1;
-        else if (e.key == KEY_RIGHT) top += vis - 1;
+        else if (e.key == KEY_DOWN) { if (top + vis < nrows) top++; }
+        else if (e.key == KEY_LEFT) top -= vis > 1 ? vis - 1 : 1;
+        else if (e.key == KEY_RIGHT) { if (top + vis < nrows) top += vis > 1 ? vis - 1 : 1; }
         else if (e.key == KEY_F1 && grafik) { if (GR == GR_HIST) grafik_hist(); else grafik_normal(); }
         else if (e.key == KEY_EXIT || e.key == KEY_F6 || e.key == KEY_EXE) return;
     }
@@ -747,15 +697,24 @@ int main(void)
     dsize("Ag", NULL, &w, &h);
     FH = h;
     LH = h + 4;
+    g_fh = h;
+    /* gespeichert: Gedaechtnis, letztes Ergebnis mit Grafikdaten und Titel */
+    g_block(&OUT, sizeof OUT);
+    g_block(&HIST, sizeof HIST);
+    g_block(&NV, sizeof NV);
+    g_block(&GR, sizeof GR);
+    g_block(LETZT, sizeof LETZT);
+    g_start("\\\\fls0\\MESSAB.sav", 0x4D455342);
+    g_out_pruefen(&OUT);
 
     static const char *items[] = {
         "Messabweichung", "Statistik + Messreihe", "Normalverteilung", "Fehlerfortpflanzung",
-        "Messgeraete", "Theorie (Folien)", "Formelsammlung",
+        "Messgeraete", "Theorie (Folien)", "Formelsammlung", "Letztes Ergebnis anzeigen",
     };
     int sel = 0;
     for (;;) {
-        sel = menu("MESSAB - Messabweichung", items, 7, sel);
-        if (sel < 0) return 1;
+        sel = menu("MESSAB - Messabweichung", items, 8, sel);
+        if (sel < 0) { g_speichern(); return 1; }
         switch (sel) {
         case 0: bereich_abweichung(); break;
         case 1: bereich_statistik(); break;
@@ -764,6 +723,10 @@ int main(void)
         case 4: bereich_geraete(); break;
         case 5: bereich_theorie(); break;
         case 6: out_clear(&OUT); GR = GR_KEINE; mt_formeln(&OUT); results("Formelsammlung"); break;
+        case 7:
+            if (OUT.n == 0) { GR = GR_KEINE; mt_formeln(&OUT); results("Noch kein Ergebnis - Formeln"); }
+            else results(LETZT[0] ? LETZT : "Letztes Ergebnis");
+            break;
         }
     }
 }

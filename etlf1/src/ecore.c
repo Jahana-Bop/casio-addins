@@ -37,6 +37,12 @@ static void emit(out_t *o, int kind)
 {
     const char *s = SB;
     size_t len = strlen(s);
+    if (len > LINELEN - 1 && strchr(SB, FR_AUF[0])) {   /* zu lang: Bruch nicht zerschneiden */
+        char t[sizeof SB];
+        linear(SB, t, sizeof t);
+        strcpy(SB, t);
+        len = strlen(SB);
+    }
     do {
         if (o->n >= MAXLINES) return;
         size_t take = len > LINELEN - 1 ? LINELEN - 1 : len;
@@ -50,6 +56,10 @@ static void emit(out_t *o, int kind)
 }
 static void put(out_t *o, int kind, const char *s) { sb0(); sa(s); emit(o, kind); }
 static void proz(double r) { sn(r * 100); sa(" %"); }
+/* Bruch im Rechenweg (siehe core.h): fa() Zaehler fm() Nenner fz() */
+static void fa(void) { sa(FR_AUF); }
+static void fm(void) { sa(FR_STRICH); }
+static void fz(void) { sa(FR_ZU); }
 static double par(double a, double b) { return (a + b) == 0 ? 0 : a * b / (a + b); }
 
 /* ------------------------------------------------------------------ */
@@ -199,8 +209,8 @@ int et_spannungsteiler(out_t *o, double U, double R1, double R2, double RL)
 {
     if (R1 < 0 || R2 < 0 || R1 + R2 == 0) { put(o, L_RESULT, "Widerstaende pruefen."); return 1; }
     put(o, L_HEAD, "Unbelastet (Leerlauf)");
-    put(o, L_INFO, "U2/U = R2/(R1+R2)   (Teilspannung/Gesamt");
-    put(o, L_INFO, " = Teilwiderstand/Gesamtwiderstand)");
+    put(o, L_FORMULA, FR_AUF "U2" FR_STRICH "U" FR_ZU " = " FR_AUF "R2" FR_STRICH "R1 + R2" FR_ZU);
+    put(o, L_INFO, "Teilspannung/Gesamt = Teilwiderstand/Gesamt");
     double v = R2 / (R1 + R2), U2 = U * v;
     sb0(); sa("U2/U = "); sv(R2, "Ohm"); sa(" / "); sv(R1 + R2, "Ohm"); sa(" = "); sn(v); emit(o, L_TEXT);
     sb0(); sa("U2 = "); sv(U2, "V"); sa("   U1 = "); sv(U - U2, "V"); emit(o, L_RESULT);
@@ -210,7 +220,7 @@ int et_spannungsteiler(out_t *o, double U, double R1, double R2, double RL)
         put(o, L_HEAD, "Belastet mit RL (parallel zu R2)");
         put(o, L_INFO, "R2||RL = R2*RL/(R2+RL)");
         sb0(); sa("R2||RL = "); sv(R2, "Ohm"); sa("*"); sv(RL, "Ohm"); sa("/(...) = "); sv(R2L, "Ohm"); emit(o, L_TEXT);
-        put(o, L_INFO, "U2L/U = (R2||RL)/((R2||RL)+R1)");
+        put(o, L_FORMULA, FR_AUF "U2L" FR_STRICH "U" FR_ZU " = " FR_AUF "R2||RL" FR_STRICH "R2||RL + R1" FR_ZU);
         sb0(); sa("U2L/U = "); sv(R2L, "Ohm"); sa(" / "); sv(R2L + R1, "Ohm"); sa(" = "); sn(vL); emit(o, L_TEXT);
         sb0(); sa("U2L = "); sv(U2L, "V"); emit(o, L_RESULT);
         double I = U / (R1 + R2L);
@@ -276,8 +286,8 @@ int et_stromteiler(out_t *o, double I, double R1, double R2)
 {
     if (R1 < 0 || R2 < 0 || R1 + R2 == 0) { put(o, L_RESULT, "Widerstaende pruefen."); return 1; }
     put(o, L_HEAD, "Stromteiler mit Ringregel");
-    put(o, L_INFO, "I1/I = R2/(R1+R2)  (nicht durchflossener R");
-    put(o, L_INFO, "  / Ringumlaufwiderstand)");
+    put(o, L_FORMULA, FR_AUF "I1" FR_STRICH "I" FR_ZU " = " FR_AUF "R2" FR_STRICH "R1 + R2" FR_ZU);
+    put(o, L_INFO, "nicht durchflossener R / Ringumlaufwiderstand");
     double I1 = I * R2 / (R1 + R2), I2 = I * R1 / (R1 + R2);
     sb0(); sa("I1/I = "); sv(R2, "Ohm"); sa(" / "); sv(R1 + R2, "Ohm"); sa(" = "); sn(R2 / (R1 + R2)); emit(o, L_TEXT);
     sb0(); sa("I1 = "); sv(I1, "A"); emit(o, L_RESULT);
@@ -329,7 +339,7 @@ int et_quelle_zwei(out_t *o, double U1, double I1, double U2, double I2)
     if (I1 == I2) { put(o, L_RESULT, "Die Stroeme muessen verschieden sein."); return 1; }
     double Ri = (U1 - U2) / (I2 - I1), UQ = U1 + I1 * Ri;
     put(o, L_HEAD, "Innenwiderstand aus 2 Messungen");
-    put(o, L_INFO, "Ri = dU/dI = (U1 - U2)/(I2 - I1)");
+    put(o, L_FORMULA, "Ri = " FR_AUF "dU" FR_STRICH "dI" FR_ZU " = " FR_AUF "U1 - U2" FR_STRICH "I2 - I1" FR_ZU);
     sb0(); sa("Ri = ("); sv(U1, "V"); sa(" - "); sv(U2, "V"); sa(")/("); sv(I2, "A"); sa(" - "); sv(I1, "A"); sa(")"); emit(o, L_TEXT);
     sb0(); sa("Ri = "); sv(Ri, "Ohm"); emit(o, L_RESULT);
     put(o, L_HEAD, "Quellenspannung");
@@ -498,7 +508,7 @@ int et_leistung(out_t *o, double UQ, double Ri, int n, const double *RL)
     sb0(); sa("PV = I^2*Ri = "); sv(PV, "W"); sa("   (Verlust)"); emit(o, L_TEXT);
     sb0(); sa("PGes = PQ = UQ*I = "); sv(PQ, "W"); emit(o, L_TEXT);
     put(o, L_HEAD, "Wirkungsgrad");
-    put(o, L_INFO, "eta = P/PGes = RL/(Ri+RL) = U/UQ");
+    put(o, L_FORMULA, "eta = " FR_AUF "P" FR_STRICH "PGes" FR_ZU " = " FR_AUF "RL" FR_STRICH "Ri + RL" FR_ZU " = " FR_AUF "U" FR_STRICH "UQ" FR_ZU);
     sb0(); sa("eta = "); proz(PQ ? P / PQ : 0); emit(o, L_RESULT);
     if (Ri > 0) {
         double Pmax = UQ * UQ / (4 * Ri);
@@ -518,10 +528,10 @@ int et_anpassung(out_t *o, double UQ, double Ri, double Psoll)
     if (Ri <= 0) { put(o, L_RESULT, "Ri muss > 0 sein."); return 1; }
     double Pmax = UQ * UQ / (4 * Ri);
     put(o, L_HEAD, "Leistungsanpassung");
-    put(o, L_INFO, "Pmax bei RL = Ri:  Pmax = UQ^2/(4*Ri)");
+    put(o, L_FORMULA, "Pmax = " FR_AUF "UQ^2" FR_STRICH "4*Ri" FR_ZU "   bei RL = Ri");
     sb0(); sa("Pmax = "); sv(Pmax, "W"); sa(" bei RL = "); sv(Ri, "Ohm"); emit(o, L_RESULT);
     put(o, L_INFO, "dort eta = 50 %");
-    put(o, L_INFO, "P/Pmax = 4*(RL/Ri)/(1 + RL/Ri)^2");
+    put(o, L_FORMULA, FR_AUF "P" FR_STRICH "Pmax" FR_ZU " = " FR_AUF "4x" FR_STRICH "(1 + x)^2" FR_ZU "   mit x = " FR_AUF "RL" FR_STRICH "Ri" FR_ZU);
     put(o, L_HEAD, "Tabelle");
     put(o, L_FORMULA, "RL   I   U   P   PQ   eta   P/Pmax");
     static const double F[11] = { 0, 0.04, 0.1, 0.2, 0.6, 1, 1.5, 2, 3, 6, 10 };
@@ -533,8 +543,8 @@ int et_anpassung(out_t *o, double UQ, double Ri, double Psoll)
     }
     if (Psoll > 0) {
         put(o, L_HEAD, "RL fuer geforderte Leistung P");
-        put(o, L_INFO, "P = UQ^2*RL/(Ri+RL)^2  umgestellt:");
-        put(o, L_INFO, "RL^2 + (2Ri - UQ^2/P)*RL + Ri^2 = 0");
+        put(o, L_FORMULA, "P = " FR_AUF "UQ^2*RL" FR_STRICH "(Ri + RL)^2" FR_ZU "   umgestellt:");
+        put(o, L_FORMULA, "RL^2 + (2Ri - " FR_AUF "UQ^2" FR_STRICH "P" FR_ZU ")*RL + Ri^2 = 0");
         double p = 2 * Ri - UQ * UQ / Psoll, q = Ri * Ri, D = p * p / 4 - q;
         sb0(); sa("p = "); sn(p); sa("   q = "); sn(q); emit(o, L_TEXT);
         if (Psoll > Pmax * 1.0000001 || D < 0) put(o, L_RESULT, "P > Pmax: nicht moeglich!");
@@ -628,7 +638,7 @@ int et_bruecke(out_t *o, double UQ, double R1, double R2, double R3, double R4, 
     if (Ri > 0) { sb0(); sa("IkErs = UQErs/RiErs = "); sv(U0 / Ri, "A"); emit(o, L_RESULT); }
     put(o, L_HEAD, "3. Grundstromkreis mit R5");
     double I5 = (Ri + R5) > 0 ? U0 / (Ri + R5) : 0;
-    put(o, L_INFO, "I5 = UQErs/(RiErs + R5)");
+    put(o, L_FORMULA, "I5 = " FR_AUF "UQErs" FR_STRICH "RiErs + R5" FR_ZU);
     sb0(); sa("I5 = "); sv(U0, "V"); sa(" / "); sv(Ri + R5, "Ohm"); sa(" = "); sv(I5, "A"); emit(o, L_RESULT);
     if (I5 > 0) put(o, L_TEXT, "Richtung: von oben nach unten durch R5");
     else if (I5 < 0) put(o, L_TEXT, "negativ: fliesst von UNTEN nach OBEN durch R5");
@@ -651,7 +661,7 @@ int et_bruecke_r4(out_t *o, double UQ, double R1, double R2, double R3, double R
     sb0(); sa("R1||R2 + R5 = "); sv(Ra, "Ohm"); emit(o, L_TEXT);
     put(o, L_HEAD, "Nach R4 = x umstellen");
     put(o, L_INFO, "mal (R3+x):  (phi_o - I*Ra)(R3+x) - UQ*x = I*R3*x");
-    put(o, L_FORMULA, "x = (phi_o - I*Ra)*R3 / (UQ + I*R3 - phi_o + I*Ra)");
+    put(o, L_FORMULA, "x = " FR_AUF "(phi_o - I*Ra)*R3" FR_STRICH "UQ + I*R3 - phi_o + I*Ra" FR_ZU);
     double a = po - I * Ra, nen = UQ + I * R3 - po + I * Ra;
     sb0(); sa("phi_o - I*Ra = "); sn(a); emit(o, L_TEXT);
     sb0(); sa("Nenner = "); sn(nen); emit(o, L_TEXT);
@@ -673,12 +683,12 @@ int et_transistor(out_t *o, double U0, double R1, double R2, double RC, double U
     put(o, L_INFO, "Potenziale gegen Masse: UB, UC, UE");
     double I1 = (U0 - UB) / R1, I2 = UB / R2, IB = I1 - I2, IC = (U0 - UC) / RC, IE = IB + IC, I0 = I1 + IC;
     put(o, L_HEAD, "Basis-Spannungsteiler");
-    sb0(); sa("I1 = (U0 - UB)/R1 = "); sv(U0 - UB, "V"); sa("/"); sv(R1, "Ohm"); sa(" = "); sv(I1, "A"); emit(o, L_RESULT);
-    sb0(); sa("I2 = UB/R2 = "); sv(UB, "V"); sa("/"); sv(R2, "Ohm"); sa(" = "); sv(I2, "A"); emit(o, L_RESULT);
+    sb0(); sa("I1 = "); fa(); sa("U0 - UB"); fm(); sa("R1"); fz(); sa(" = "); fa(); sv(U0 - UB, "V"); fm(); sv(R1, "Ohm"); fz(); sa(" = "); sv(I1, "A"); emit(o, L_RESULT);
+    sb0(); sa("I2 = "); fa(); sa("UB"); fm(); sa("R2"); fz(); sa(" = "); fa(); sv(UB, "V"); fm(); sv(R2, "Ohm"); fz(); sa(" = "); sv(I2, "A"); emit(o, L_RESULT);
     put(o, L_INFO, "Knoten Basis: I1 = I2 + IB");
     sb0(); sa("IB = I1 - I2 = "); sv(IB, "A"); emit(o, L_RESULT);
     put(o, L_HEAD, "Kollektor und Emitter");
-    sb0(); sa("IC = (U0 - UC)/RC = "); sv(U0 - UC, "V"); sa("/"); sv(RC, "Ohm"); sa(" = "); sv(IC, "A"); emit(o, L_RESULT);
+    sb0(); sa("IC = "); fa(); sa("U0 - UC"); fm(); sa("RC"); fz(); sa(" = "); fa(); sv(U0 - UC, "V"); fm(); sv(RC, "Ohm"); fz(); sa(" = "); sv(IC, "A"); emit(o, L_RESULT);
     put(o, L_INFO, "Knoten Transistor: IE = IB + IC");
     sb0(); sa("IE = "); sv(IE, "A"); emit(o, L_RESULT);
     put(o, L_INFO, "Knoten oben: I0 = I1 + IC");
@@ -751,6 +761,17 @@ int nz_loese(const netz_t *nz, double *phi, double *ib)
     if (M == 0) { phi[0] = 0; return 0; }
     for (int r = 0; r < M; r++) for (int c = 0; c <= M; c++) MA[r][c] = 0;
     for (int k = 1; k <= N; k++) MA[k - 1][k - 1] += 1e-12;   /* winziger Ableitwiderstand gegen offene Knoten */
+    {   /* Ohne Knoten 0 haengt die Schaltung "in der Luft": kleinsten Knoten als Bezug nehmen.
+         * Eine einzige Verbindung nach Masse fuehrt keinen Strom, aendert also nichts. */
+        int null = 0, kmin = NMAXK;
+        for (int i = 0; i < nz->n; i++) {
+            const bauteil_t *b = &nz->b[i];
+            if (b->a == 0 || b->b == 0) null = 1;
+            if (b->a > 0 && b->a < kmin) kmin = b->a;
+            if (b->b > 0 && b->b < kmin) kmin = b->b;
+        }
+        if (!null && kmin < NMAXK) MA[kmin - 1][kmin - 1] += 1;
+    }
     int vk = N;
     int vidx[NMAXB];
     for (int i = 0; i < nz->n; i++) {
@@ -839,7 +860,10 @@ int nz_alles(out_t *o, const netz_t *nz)
     if (nz_loese(nz, phi, ib)) { put(o, L_RESULT, "Netz nicht loesbar (z.B. zwei U-Quellen"); put(o, L_RESULT, "parallel oder Knoten falsch)."); return 1; }
     int N = 0;
     for (int i = 0; i < nz->n; i++) { if (nz->b[i].a > N) N = nz->b[i].a; if (nz->b[i].b > N) N = nz->b[i].b; }
+    int null = 0;
+    for (int i = 0; i < nz->n; i++) if (nz->b[i].a == 0 || nz->b[i].b == 0) null = 1;
     put(o, L_HEAD, "Knotenpotenziale (gegen Knoten 0)");
+    if (!null) put(o, L_INFO, "Kein Knoten 0: kleinster Knoten = Bezug (0 V)");
     for (int k = 1; k <= N; k++) { sb0(); sa("phi"); si(k); sa(" = "); sv(phi[k], "V"); emit(o, L_TEXT); }
     put(o, L_INFO, "U zwischen Knoten: U_xy = phi_x - phi_y");
     put(o, L_HEAD, "Bauteile: U, I, P");
@@ -1171,7 +1195,7 @@ static int f_lesen(const char *f, int nR)
     if (!*FQ) return -1;
     int r = fp_summe();
     fq_skip();
-    if (*FQ) FERR2 = 1;
+    if (*FQ && !FERR2) FERR2 = 1;     /* Fehlerart 2 (R ohne Wert) nicht ueberschreiben */
     return FERR2 ? -1 : r;
 }
 
@@ -1232,18 +1256,20 @@ static void f_schritte(out_t *o, int n)
     for (int i = 0; i < k->nk; i++) f_schritte(o, k->k[i]);
     sb0(); sa(k->name); sa(" = ");
     for (int i = 0; i < k->nk; i++) { if (i) sa(k->typ == FK_REIHE ? " + " : "||"); sa(FK[k->k[i]].name); }
-    if (k->typ == FK_PARALLEL && k->nk == 2) { sa(" = "); sa(FK[k->k[0]].name); sa("*"); sa(FK[k->k[1]].name); sa("/("); sa(FK[k->k[0]].name); sa("+"); sa(FK[k->k[1]].name); sa(")"); }
+    if (k->typ == FK_PARALLEL && k->nk == 2) {
+        sa(" = "); fa(); sa(FK[k->k[0]].name); sa("*"); sa(FK[k->k[1]].name); fm(); sa(FK[k->k[0]].name); sa("+"); sa(FK[k->k[1]].name); fz();
+    }
     emit(o, L_FORMULA);
     sb0(); sa("   = ");
     if (k->typ == FK_REIHE) {
         for (int i = 0; i < k->nk; i++) { if (i) sa(" + "); sn(FK[k->k[i]].w); }
     } else if (k->nk == 2) {
         double a = FK[k->k[0]].w, b = FK[k->k[1]].w;
-        sn(a); sa("*"); sn(b); sa("/("); sn(a); sa("+"); sn(b); sa(")");
+        fa(); sn(a); sa("*"); sn(b); fm(); sn(a); sa("+"); sn(b); fz();
     } else {
-        sa("1/(");
-        for (int i = 0; i < k->nk; i++) { if (i) sa(" + "); sa("1/"); sn(FK[k->k[i]].w); }
-        sa(")");
+        fa(); sa("1"); fm();
+        for (int i = 0; i < k->nk; i++) { if (i) sa(" + "); fa(); sa("1"); fm(); sn(FK[k->k[i]].w); fz(); }
+        fz();
     }
     sa(" = "); sv(k->w, "Ohm");
     emit(o, L_RESULT);
@@ -1273,8 +1299,8 @@ static void f_verteilen(out_t *o, int n, int zeigen)
             c->U = k->U;
             c->I = c->w ? c->U / c->w : 0;
             if (zeigen) {
-                sb0(); sa("I_"); sa(c->name); sa(" = U_"); sa(k->name); sa("/"); sa(c->name); sa(" = ");
-                sv(c->U, "V"); sa("/"); sv(c->w, "Ohm"); sa(" = "); sv(c->I, "A"); emit(o, L_TEXT);
+                sb0(); sa("I_"); sa(c->name); sa(" = "); fa(); sa("U_"); sa(k->name); fm(); sa(c->name); fz(); sa(" = ");
+                fa(); sv(c->U, "V"); fm(); sv(c->w, "Ohm"); fz(); sa(" = "); sv(c->I, "A"); emit(o, L_TEXT);
             }
         }
     }
@@ -1322,7 +1348,7 @@ int et_schaltung(out_t *o, const char *f, const double *R, int nR, int art, doub
     if (art == 1) {
         k->U = wert;
         k->I = k->w ? wert / k->w : 0;
-        sb0(); sa("I_ges = U/R_ges = "); sv(wert, "V"); sa("/"); sv(k->w, "Ohm"); sa(" = "); sv(k->I, "A"); emit(o, L_RESULT);
+        sb0(); sa("I_ges = "); fa(); sa("U"); fm(); sa("R_ges"); fz(); sa(" = "); fa(); sv(wert, "V"); fm(); sv(k->w, "Ohm"); fz(); sa(" = "); sv(k->I, "A"); emit(o, L_RESULT);
     } else {
         k->I = wert;
         k->U = wert * k->w;
@@ -1381,17 +1407,17 @@ int et_zweipol_formel(out_t *o, const double *R, int nR, const char *fl, double 
     if (Ri > 0) { sb0(); sa("Stromquelle: "); sv(U0 / Ri, "A"); sa(" mit Ri "); sv(Ri, "Ohm"); sa(" parallel"); emit(o, L_TEXT); }
     if (RL > 0 || Ri > 0) {
         put(o, L_HEAD, "3. Grundstromkreis mit RL");
-        put(o, L_INFO, "I = UQErs/(RiErs + RL),  U = I*RL");
+        put(o, L_FORMULA, "I = " FR_AUF "UQErs" FR_STRICH "RiErs + RL" FR_ZU ",   U = I*RL");
         double I = (Ri + RL) > 0 ? U0 / (Ri + RL) : 0;
-        sb0(); sa("I = "); sv(U0, "V"); sa("/("); sv(Ri, "Ohm"); sa(" + "); sv(RL, "Ohm"); sa(") = "); sv(I, "A"); emit(o, L_RESULT);
+        sb0(); sa("I = "); fa(); sv(U0, "V"); fm(); sv(Ri, "Ohm"); sa(" + "); sv(RL, "Ohm"); fz(); sa(" = "); sv(I, "A"); emit(o, L_RESULT);
         sb0(); sa("U = I*RL = "); sv(I * RL, "V"); emit(o, L_RESULT);
         sb0(); sa("P = U*I = "); sv(I * I * RL, "W"); emit(o, L_RESULT);
         if (I < 0) put(o, L_INFO, "negativ: Strom fliesst gegen die angenommene Richtung");
-        if (Ri > 0) { sb0(); sa("Pmax = UQ^2/(4*Ri) = "); sv(U0 * U0 / (4 * Ri), "W"); sa(" bei RL = Ri"); emit(o, L_TEXT); }
+        if (Ri > 0) { sb0(); sa("Pmax = "); fa(); sa("UQ^2"); fm(); sa("4*Ri"); fz(); sa(" = "); sv(U0 * U0 / (4 * Ri), "W"); sa(" bei RL = Ri"); emit(o, L_TEXT); }
     }
     if (Psoll > 0 && Ri > 0) {
         put(o, L_HEAD, "RL fuer geforderte Leistung");
-        put(o, L_INFO, "RL^2 + (2Ri - UQ^2/P)*RL + Ri^2 = 0");
+        put(o, L_FORMULA, "RL^2 + (2Ri - " FR_AUF "UQ^2" FR_STRICH "P" FR_ZU ")*RL + Ri^2 = 0");
         double p = 2 * Ri - U0 * U0 / Psoll, D = p * p / 4 - Ri * Ri;
         if (D < 0) put(o, L_RESULT, "P > Pmax: nicht moeglich!");
         else { double w = m_sqrt(D); sb0(); sa("RL1 = "); sv(-p / 2 - w, "Ohm"); sa("   RL2 = "); sv(-p / 2 + w, "Ohm"); emit(o, L_RESULT); }

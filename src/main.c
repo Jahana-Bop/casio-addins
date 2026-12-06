@@ -5,6 +5,8 @@
 #include <gint/keyboard.h>
 #include <string.h>
 #include "core.h"
+#include "geraet.h"     /* ../common: Tasten (MENU, Aus), Gedaechtnis, Datei */
+#include "mathe.h"      /* ../common: Hochzahlen und Wurzeln im Rechenweg */
 
 /* ---------------- Farben & Layout ---------------- */
 #define COL_BAR    C_RGB(2, 9, 21)
@@ -24,13 +26,6 @@ static int FH = 11;     /* Schrifthoehe */
 
 static out_t OUT;
 static func_t FN;
-
-static int textw(const char *s)
-{
-    int w, h;
-    dsize(s, NULL, &w, &h);
-    return w;
-}
 
 static void title(const char *t)
 {
@@ -112,7 +107,7 @@ static int menu(const char *ttl, const char **items, int n, int sel)
         hint("Pfeile+EXE oder Ziffer waehlen   EXIT: Ende");
         dupdate();
 
-        key_event_t e = getkey();
+        key_event_t e = taste();
         int d = keydigit(e.key);
         if (d >= 1 && d <= n) return d - 1;
         if (d == 0 && n >= 10) return 9;    /* Taste 0 = Punkt 10 */
@@ -158,14 +153,14 @@ static const char *keytext(int key)
  * pre: Text, der im ersten Feld schon vorbelegt ist (oder NULL) */
 static int form_pre(const char *ttl, const char *h1, const char *h2, field_t *f, int n, const char *pre)
 {
-    int cur = 0;
+    int cur = 0, pos;
     const char *err = NULL;
-    for (int i = 0; i < n; i++) f[i].buf[0] = 0;
+    for (int i = 0; i < n; i++) { f[i].buf[0] = 0; mem_holen(ttl, f[i].label, f[i].buf, sizeof f[i].buf); }
     if (pre) {
-        strncpy(f[0].buf, pre, sizeof(f[0].buf) - 1);
-        f[0].buf[sizeof(f[0].buf) - 1] = 0;
+        if (!f[0].buf[0]) { strncpy(f[0].buf, pre, sizeof(f[0].buf) - 1); f[0].buf[sizeof(f[0].buf) - 1] = 0; }
         cur = n > 1 ? 1 : 0;    /* gleich im zweiten Feld anfangen */
     }
+    pos = (int)strlen(f[cur].buf);
     for (;;) {
         dclear(C_WHITE);
         title(ttl);
@@ -182,33 +177,30 @@ static int form_pre(const char *ttl, const char *h1, const char *h2, field_t *f,
             int bx = 120;
             drect_border(bx, yy, DWIDTH - 6, yy + rowh - 3, i == cur ? COL_HL : C_WHITE,
                          1, i == cur ? COL_HEAD : COL_INFO);
-            dtext(bx + 4, yy + 3, C_BLACK, f[i].buf);
+            int p0 = 0, cp = i == cur ? pos : (int)strlen(f[i].buf);
+            while (p0 < cp && g_cursor_x(f[i].buf + p0, cp - p0) > DWIDTH - 6 - bx - 10) p0++;
+            dtext(bx + 4, yy + 3, C_BLACK, f[i].buf + p0);
             if (i == cur) {
-                int cx = bx + 4 + textw(f[i].buf);
-                drect(cx + 1, yy + 2, cx + 2, yy + rowh - 5, C_BLACK);
+                int cx = bx + 4 + g_cursor_x(f[i].buf + p0, pos - p0);
+                drect(cx, yy + 2, cx + 1, yy + rowh - 5, C_BLACK);
             }
         }
         if (err) dtext(5, DHEIGHT - LH - 1, COL_RES, err);
-        else hint("EXE: weiter  DEL/AC: loeschen  EXIT: zurueck");
+        else hint("EXE weiter  <- -> Cursor  DEL  AC leeren");
         dupdate();
 
-        key_event_t e = getkey();
+        key_event_t e = taste();
         err = NULL;
-        size_t len = strlen(f[cur].buf);
         const char *t = keytext(e.key);
         if (t) {
             if (!f[cur].term && t[0] == 'x') { err = "Hier nur eine Zahl eingeben."; continue; }
-            if (len + strlen(t) < sizeof(f[cur].buf)) strcat(f[cur].buf, t);
+            g_einfuegen(f[cur].buf, sizeof f[cur].buf, &pos, t);
             continue;
         }
+        if (g_feld_taste(f[cur].buf, &pos, e.key)) continue;
         switch (e.key) {
-        case KEY_DEL:
-            if (len >= 2 && f[cur].buf[len - 2] == '^' && f[cur].buf[len - 1] == '2') f[cur].buf[len - 2] = 0;
-            else if (len) f[cur].buf[len - 1] = 0;
-            break;
-        case KEY_ACON: f[cur].buf[0] = 0; break;
-        case KEY_UP: if (cur > 0) cur--; break;
-        case KEY_DOWN: if (cur < n - 1) cur++; break;
+        case KEY_UP: if (cur > 0) { cur--; pos = (int)strlen(f[cur].buf); } break;
+        case KEY_DOWN: if (cur < n - 1) { cur++; pos = (int)strlen(f[cur].buf); } break;
         case KEY_EXIT: return 0;
         case KEY_EXE: {
             int r;
@@ -220,12 +212,12 @@ static int form_pre(const char *ttl, const char *h1, const char *h2, field_t *f,
                 r = expr_eval(f[cur].buf, 0, &f[cur].val);
                 if (r) { err = "Bitte eine Zahl eingeben (z.B. -2.5 oder 1/3)."; break; }
             }
-            if (cur < n - 1) { cur++; break; }
+            if (cur < n - 1) { cur++; pos = (int)strlen(f[cur].buf); break; }
             /* alle Felder pruefen, dann fertig */
             for (int i = 0; i < n; i++) {
-                if (!f[i].term && expr_eval(f[i].buf, 0, &f[i].val)) { cur = i; err = "Feld ist leer oder falsch."; break; }
+                if (!f[i].term && expr_eval(f[i].buf, 0, &f[i].val)) { cur = i; pos = (int)strlen(f[cur].buf); err = "Feld ist leer oder falsch."; break; }
             }
-            if (!err) return 1;
+            if (!err) { for (int i = 0; i < n; i++) mem_merken(ttl, f[i].label, f[i].buf); return 1; }
             break;
         }
         }
@@ -334,7 +326,7 @@ static void graph(void)
         #undef PX
         #undef PY
 
-        key_event_t e = getkey();
+        key_event_t e = taste();
         double step = (x1 - x0) / 100;
         switch (e.key) {
         case KEY_LEFT: tx -= step; break;
@@ -361,32 +353,11 @@ static void graph(void)
 }
 
 /* ---------------- Rechenweg anzeigen ---------------- */
-typedef struct { short li, off, len; } row_t;
-static row_t ROWS[MAXLINES * 2];
+static g_row_t ROWS[MAXLINES * 2];
 static int NROWS;
+static char LETZT[40] = "";      /* Titel des letzten Ergebnisses (wird gespeichert) */
 
-static void build_rows(void)
-{
-    int maxw = DWIDTH - 16;
-    NROWS = 0;
-    for (int i = 0; i < OUT.n && NROWS < MAXLINES * 2; i++) {
-        const char *s = OUT.l[i].t;
-        int ind = OUT.l[i].kind == L_HEAD ? 0 : 6;
-        int len = (int)strlen(s), pos = 0;
-        if (len == 0) { ROWS[NROWS++] = (row_t){ (short)i, 0, 0 }; continue; }
-        while (pos < len && NROWS < MAXLINES * 2) {
-            char tmp[LINELEN];
-            int take = len - pos;
-            for (;;) {
-                memcpy(tmp, s + pos, take); tmp[take] = 0;
-                if (textw(tmp) <= maxw - ind || take <= 1) break;
-                take--;
-            }
-            ROWS[NROWS++] = (row_t){ (short)i, (short)pos, (short)take };
-            pos += take;
-        }
-    }
-}
+static void build_rows(void) { NROWS = g_rows_bauen(&OUT, ROWS, MAXLINES * 2, DWIDTH - 16, LH); }
 
 static int first_row_of_line(int li)
 {
@@ -396,38 +367,22 @@ static int first_row_of_line(int li)
 
 static void results(const char *ttl)
 {
+    static const int FARBE[5] = { C_BLACK, COL_HEAD, COL_RES, COL_INFO, COL_FORM };
+    static const int EINR[5] = { 12, 4, 12, 12, 12 };
+    if (ttl != LETZT) { LETZT[0] = 0; strncat(LETZT, ttl, sizeof LETZT - 1); }
     build_rows();
-    int top = 0;
+    int top = 0, y0 = LH + 7, ybot = DHEIGHT - LH - 6;
     for (;;) {
-        int y0 = LH + 7, rowh = LH;
-        int vis = (DHEIGHT - y0 - LH - 6) / rowh;
-        if (top > NROWS - vis) top = NROWS - vis;
+        if (top > NROWS - 1) top = NROWS - 1;
         if (top < 0) top = 0;
         dclear(C_WHITE);
         title(ttl);
-        for (int r = top; r < NROWS && r < top + vis; r++) {
-            line_t *l = &OUT.l[ROWS[r].li];
-            char tmp[LINELEN];
-            memcpy(tmp, l->t + ROWS[r].off, ROWS[r].len);
-            tmp[ROWS[r].len] = 0;
-            int y = y0 + (r - top) * rowh;
-            int col = C_BLACK, x = 12;
-            switch (l->kind) {
-            case L_HEAD:
-                col = COL_HEAD; x = 4;
-                if (ROWS[r].off == 0) drect(4, y + FH + 1, 4 + textw(tmp), y + FH + 1, COL_HEAD);
-                break;
-            case L_RESULT: col = COL_RES; break;
-            case L_INFO: col = COL_INFO; break;
-            case L_FORMULA: col = COL_FORM; break;
-            }
-            dtext(x, y, col, tmp);
-        }
+        int vis = g_rows_zeichnen(&OUT, ROWS, NROWS, top, y0, ybot, FARBE, EINR);
         /* Scrollbalken */
         if (NROWS > vis) {
-            int h = DHEIGHT - y0 - LH - 8;
+            int h = ybot - y0 - 2;
             int bh = h * vis / NROWS; if (bh < 8) bh = 8;
-            int by = y0 + (h - bh) * top / (NROWS - vis);
+            int by = y0 + (h - bh) * top / (NROWS > 1 ? NROWS - 1 : 1);
             drect(DWIDTH - 4, y0, DWIDTH - 2, y0 + h, COL_GRID);
             drect(DWIDTH - 4, by, DWIDTH - 2, by + bh, COL_HEAD);
         }
@@ -436,12 +391,12 @@ static void results(const char *ttl)
         fkeys(FN.valid ? withf : without);
         dupdate();
 
-        key_event_t e = getkey();
+        key_event_t e = taste();
         int fk = keyfunc(e.key);
         if (e.key == KEY_UP) top--;
-        else if (e.key == KEY_DOWN) top++;
-        else if (e.key == KEY_LEFT) top -= vis - 1;
-        else if (e.key == KEY_RIGHT) top += vis - 1;
+        else if (e.key == KEY_DOWN) { if (top + vis < NROWS) top++; }
+        else if (e.key == KEY_LEFT) top -= vis > 1 ? vis - 1 : 1;
+        else if (e.key == KEY_RIGHT) { if (top + vis < NROWS) top += vis > 1 ? vis - 1 : 1; }
         else if (e.key == KEY_EXIT || fk == 6) return;
         else if (FN.valid && fk >= 1 && fk <= 4) {
             if (fk == 1) { graph(); continue; }
@@ -559,16 +514,33 @@ int main(void)
     dsize("Ag", NULL, &w, &h);
     FH = h;
     LH = h + 4;
+    g_fh = h;
+    /* gespeichert: Gedaechtnis, letztes Ergebnis mit Funktion (fuer den Graphen) und Titel */
+    g_block(&OUT, sizeof OUT);
+    g_block(&FN, sizeof FN);
+    g_block(LETZT, sizeof LETZT);
+    g_start("\\\\fls0\\QUADFKT.sav", 0x51464B54);
+    g_out_pruefen(&OUT);
 
     static const char *items[] = {
         "Funktion eingeben", "Gleichung loesen", "Scheitel + Punkt", "Nullstellen + Punkt",
         "3 Punkte", "Normalparabel + 2 Punkte", "Gerade + Parabel", "Allgemeine Form",
-        "Scheitelpunktform", "Linearfaktorform",
+        "Scheitelpunktform", "Linearfaktorform", "Letztes Ergebnis anzeigen",
     };
     int sel = 0;
     for (;;) {
-        sel = menu("QUADFKT - Quadratische Funktionen", items, 10, sel);
-        if (sel < 0) return 1;
+        sel = menu("QUADFKT - Quadratische Funktionen", items, 11, sel);
+        if (sel < 0) { g_speichern(); return 1; }
+        if (sel == 10) {
+            if (OUT.n == 0) {   /* noch nichts gerechnet */
+                memset(&FN, 0, sizeof FN);
+                strcpy(OUT.l[0].t, "Noch kein Ergebnis gespeichert.");
+                OUT.l[0].kind = L_INFO;
+                OUT.n = 1;
+            }
+            results(LETZT[0] ? LETZT : "Letztes Ergebnis");
+            continue;
+        }
         run_task(sel);
     }
 }

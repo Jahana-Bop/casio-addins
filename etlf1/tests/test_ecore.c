@@ -7,8 +7,19 @@
 
 static out_t O;
 static int fails = 0;
-static void show(const char *name) { printf("\n===== %s =====\n", name); for (int i = 0; i < O.n; i++) printf("%c %s\n", " #>-="[O.l[i].kind], O.l[i].t); }
-static int has(const char *s) { for (int i = 0; i < O.n; i++) if (strstr(O.l[i].t, s)) return 1; return 0; }
+/* Zeilen enthalten Bruch-Markierungen (core.h) -> fuer Ausgabe und Vergleich in normale Schreibweise */
+static void show(const char *name)
+{
+    char t[2 * LINELEN];
+    printf("\n===== %s =====\n", name);
+    for (int i = 0; i < O.n; i++) { linear(O.l[i].t, t, sizeof t); printf("%c %s\n", " #>-="[O.l[i].kind], t); }
+}
+static int has(const char *s)
+{
+    char t[2 * LINELEN];
+    for (int i = 0; i < O.n; i++) { linear(O.l[i].t, t, sizeof t); if (strstr(t, s)) return 1; }
+    return 0;
+}
 static void expect(const char *s) { if (!has(s)) { printf("!!! FEHLT: %s\n", s); fails++; } }
 static void near(const char *what, double got, double want, double tol)
 {
@@ -94,7 +105,7 @@ int main(void)
     /* Transistor */
     RUN("Transistor", et_transistor(&O, 12, 33e3, 8.2e3, 1e3, 1.7, 6, 1));
     expect("= 312.12 uA"); expect("= 207.32 uA"); expect("IB = I1 - I2 = 104.8 uA"); expect("= 6 mA"); expect("IE = 6.1048 mA");
-    expect("I0 = 6.3121 mA"); expect("UCE = UC - UE = 5 V"); expect("UBE = UB - UE = 700 mV"); expect("RE = UE/IE = 163.8 Ohm");
+    expect("I0 = 6.3121 mA"); expect("UCE = UC - UE = 5 V"); expect("UBE = UB - UE = 700 mV"); expect("RE = UE/IE = 163.81 Ohm");
 
     /* ---------- Netzwerk-Loeser ---------- */
     nz_beispiel(&N);
@@ -185,6 +196,27 @@ int main(void)
     { long p, q; if (e_bruch(0.75, &p, &q) || p != 3 || q != 4) { printf("!!! bruch 3/4\n"); fails++; }
       if (e_bruch(-1.0 / 3, &p, &q) || p != -1 || q != 3) { printf("!!! bruch -1/3\n"); fails++; } }
 
+    { char t[128];
+      linear(FR_AUF "R1*R2" FR_STRICH "R1+R2" FR_ZU, t, sizeof t); if (strcmp(t, "R1*R2/(R1+R2)")) { printf("!!! linear 1: %s\n", t); fails++; }
+      linear(FR_AUF "U1 - U2" FR_STRICH "I2 - I1" FR_ZU, t, sizeof t); if (strcmp(t, "(U1 - U2)/(I2 - I1)")) { printf("!!! linear 2: %s\n", t); fails++; }
+      linear(FR_AUF "-24 V" FR_STRICH "40 Ohm" FR_ZU, t, sizeof t); if (strcmp(t, "-24 V/40 Ohm")) { printf("!!! linear 3: %s\n", t); fails++; }
+      linear(FR_AUF "1" FR_STRICH FR_AUF "1" FR_STRICH "2" FR_ZU " + " FR_AUF "1" FR_STRICH "3" FR_ZU FR_ZU, t, sizeof t);
+      if (strcmp(t, "1/(1/2 + 1/3)")) { printf("!!! linear 4: %s\n", t); fails++; }
+      linear(FR_AUF "UQ^2" FR_STRICH "4*Ri" FR_ZU, t, sizeof t); if (strcmp(t, "UQ^2/(4*Ri)")) { printf("!!! linear 5: %s\n", t); fails++; } }
+    /* Bruch-Markierungen muessen immer vollstaendig in einer Zeile stehen (sonst wird nichts zerschnitten) */
+    {
+        static const char *F[] = { "R1||R2+R3", "R1||R2||R3", "(R1+R2)||(R3+R4)" };
+        double r[4] = { 30, 20, 60, 12 };
+        for (int f = 0; f < 3; f++) {
+            out_clear(&O);
+            et_schaltung(&O, F[f], r, 4, 1, 12);
+            for (int i = 0; i < O.n; i++) {
+                int d = 0;
+                for (const char *p = O.l[i].t; *p; p++) { if (*p == FR_AUF[0]) d++; if (*p == FR_ZU[0]) d--; }
+                if (d) { printf("!!! Bruch zerschnitten: %s\n", F[f]); fails++; }
+            }
+        }
+    }
     RUN("Formeln", et_formeln(&O)); expect("Abgleich");
     printf("\n%d Fehler\n", fails);
     return fails != 0;

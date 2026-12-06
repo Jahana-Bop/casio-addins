@@ -14,7 +14,7 @@ set(SOURCES
 
 add_executable(quadfkt ${SOURCES})
 target_compile_options(quadfkt PRIVATE -Wall -Wextra -Os -std=gnu11)
-target_include_directories(quadfkt PRIVATE src)
+target_include_directories(quadfkt PRIVATE src common)
 target_link_libraries(quadfkt Gint::Gint)
 
 if("${FXSDK_PLATFORM_LONG}" STREQUAL fxCG50)

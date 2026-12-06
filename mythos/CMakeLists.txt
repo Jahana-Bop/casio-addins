@@ -10,7 +10,7 @@ find_package(Gint 2.9 REQUIRED)
 
 add_executable(mythos src/main.c ../parabel/src/mathcore.c)
 target_compile_options(mythos PRIVATE -Wall -Wextra -Os -std=gnu11)
-target_include_directories(mythos PRIVATE src ../parabel/src)
+target_include_directories(mythos PRIVATE src ../parabel/src ../common)
 target_link_libraries(mythos Gint::Gint)
 
 if("${FXSDK_PLATFORM_LONG}" STREQUAL fxCG50)

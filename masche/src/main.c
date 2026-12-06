@@ -5,6 +5,7 @@
 #include <gint/keyboard.h>
 #include <string.h>
 #include "mcore.h"
+#include "geraet.h"     /* ../common: Tasten (MENU, SHIFT+AC, Auto-Aus) */
 
 #define COL_BAR    C_RGB(2, 9, 21)
 #define COL_HEAD   C_RGB(2, 9, 22)
@@ -110,7 +111,7 @@ static int menu(const char *ttl, const char **items, int n, int sel)
         }
         dtext(5, DHEIGHT - LH - 1, COL_INFO, "Pfeile+EXE oder Ziffer waehlen   EXIT: Ende");
         dupdate();
-        key_event_t e = getkey();
+        key_event_t e = taste();
         int d = keydigit(e.key);
         if (d >= 1 && d <= n) return d - 1;
         if (e.key == KEY_UP) sel = (sel + n - 1) % n;
@@ -163,7 +164,7 @@ static int form(const char *ttl, const char *h1, field_t *f, int n)
         }
         hintline("EXE: weiter   DEL: loeschen   EXIT: zurueck");
         dupdate();
-        key_event_t e = getkey();
+        key_event_t e = taste();
         size_t len = strlen(f[cur].buf);
         const char *t = numkey(e.key);
         if (t) { if (len + 1 < sizeof f[cur].buf) strcat(f[cur].buf, t); continue; }
@@ -217,7 +218,7 @@ static int edit_links(void)
         fkeys(fk);
         dupdate();
 
-        key_event_t e = getkey();
+        key_event_t e = taste();
         int d = keydigit(e.key);
         if (e.key == KEY_EXIT) return 0;
         if (pend) {
@@ -303,7 +304,7 @@ static int edit_table(void)
         fkeys(fk);
         dupdate();
 
-        key_event_t e = getkey();
+        key_event_t e = taste();
         int fk_ = keyfunc(e.key);
         const char *t = numkey(e.key);
         if (t && !(col == 1 && t[0] != '-' && (t[0] < '0' || t[0] > '9'))) {
@@ -401,7 +402,7 @@ static int edit_meshes(void)
         fkeys(fk);
         dupdate();
 
-        key_event_t ev = getkey();
+        key_event_t ev = taste();
         int d = keydigit(ev.key), f = keyfunc(ev.key);
         if (ev.key == KEY_EXIT) return 0;
         if (pend) {
@@ -505,7 +506,7 @@ static int textview(const char *ttl, const char *fk[6])
         }
         fkeys(fk);
         dupdate();
-        key_event_t e = getkey();
+        key_event_t e = taste();
         int f = keyfunc(e.key);
         if (e.key == KEY_UP) top--;
         else if (e.key == KEY_DOWN) top++;
@@ -609,6 +610,7 @@ int main(void)
     dsize("Ag", NULL, &w, &h);
     FH = h; LH = h + 4;
     memset(&CIR, 0, sizeof CIR);
+    gint_setrestart(1);     /* nach EXIT laesst sich das Add-in sofort wieder starten */
 
     static const char *items[] = {
         "Neue Aufgabe", "Schritt 3: Verknuepfungen", "Bauteile-Tabelle",

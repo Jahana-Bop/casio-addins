@@ -11,6 +11,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "mathcore.h"
+#include "geraet.h"     /* ../common: Tasten (MENU, SHIFT+AC, Auto-Aus) */
 
 /* ---------------- Farben & Layout ---------------- */
 #define COL_BAR   C_RGB(2, 9, 21)
@@ -137,7 +138,7 @@ static int keydigit(int key)
 
 static int wait_key(void)
 {
-    key_event_t e = getkey();
+    key_event_t e = taste();
     return e.key;
 }
 
@@ -324,6 +325,7 @@ static int ask(const question_t *q, int deadline, int total, const char *head, i
         if (e.type != KEYEV_DOWN) continue;
         int k = e.key;
         dirty = 1;
+        if (g_menu_taste(k)) continue;      /* MENU: Hauptmenue, danach neu zeichnen */
         err = NULL;
         if (k == KEY_EXIT) return -1;
 
@@ -927,6 +929,8 @@ int main(void)
     int tid = timer_configure(TIMER_ANY, 10000, GINT_CALL(tick_cb));
     if (tid >= 0) timer_start(tid);
     load_scores();
+    g_sichern = save_scores;    /* vor MENU und Ausschalten Bestenliste sichern */
+    gint_setrestart(1);         /* nach EXIT sofort wieder startbar */
 
     static const char *MAIN[] = { "Lernen (Schritt fuer Schritt)", "Training (10 Aufgaben)", "Sprint (3 Minuten)",
                                   "Bestenliste", "Hilfe" };

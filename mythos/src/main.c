@@ -11,6 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "mathcore.h"
+#include "geraet.h"     /* ../common: Tasten (MENU, SHIFT+AC, Auto-Aus) */
 
 /* ---------------- Farben ---------------- */
 #define COL_BG    C_RGB(1, 2, 6)
@@ -196,7 +197,7 @@ static void itoa_s(int v, char *b)
     b[p] = 0;
 }
 static void cat_i(char *s, int v) { char t[12]; itoa_s(v, t); strcat(s, t); }
-static int wait_key(void) { key_event_t e = getkey(); return e.key; }
+static int wait_key(void) { key_event_t e = taste(); return e.key; }
 static void center(int y, int col, const char *s) { dtext_opt(DWIDTH / 2, y, col, C_NONE, DTEXT_CENTER, DTEXT_TOP, s, -1); }
 static int textw(const char *s) { int w, h; dsize(s, NULL, &w, &h); return w; }
 static void pause_ms(int ms) { int t0 = TICKS; while ((TICKS - t0) * 10 < ms) sleep_us(5000); }
@@ -344,6 +345,7 @@ static int ask(const question_t *q, int sk, int total, int *fast, int *choice, d
         if (e.type != KEYEV_DOWN) continue;
         int k = e.key;
         dirty = 1;
+        if (g_menu_taste(k)) continue;      /* MENU: Spiel sichern, Hauptmenue, danach neu zeichnen */
         err = NULL;
         if (q->type == Q_MC) {
             int c = k == KEY_F1 || k == KEY_1 ? 0 : k == KEY_F2 || k == KEY_2 ? 1 : k == KEY_F3 || k == KEY_3 ? 2
@@ -626,6 +628,8 @@ int main(void)
     S.magic = SAVE_MAGIC;
     S.version = 1;
     gint_world_switch(GINT_CALL(do_load));
+    g_sichern = save_game;      /* vor MENU und Ausschalten Spielstand sichern */
+    gint_setrestart(1);         /* nach EXIT sofort wieder startbar */
 
     for (;;) {
         char s[64];

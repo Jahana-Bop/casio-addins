@@ -35,6 +35,13 @@ typedef struct {
 
 void out_clear(out_t *o);
 
+/* Bruch im Rechenweg: FR_AUF Zaehler FR_STRICH Nenner FR_ZU (Anzeige mit echtem Bruchstrich) */
+#define FR_AUF    "\x1c"
+#define FR_STRICH "\x1d"
+#define FR_ZU     "\x1e"
+/* Zeile in normale Schreibweise umwandeln: Bruch -> Zaehler/(Nenner), Klammern nur wenn noetig */
+void linear(const char *s, char *out, int n);
+
 /* Zahl als Text. mode 0 = normal, 1 = negative Zahl in Klammern, 2 = immer mit Vorzeichen */
 void fmtnum(double v, char *buf, int mode);
 

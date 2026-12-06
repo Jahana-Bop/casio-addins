@@ -71,6 +71,50 @@ static char SB[256];
 
 void out_clear(out_t *o) { o->n = 0; }
 
+/* Braucht der Ausdruck Klammern, wenn er Zaehler/Nenner wird? (+, - nicht am Anfang, *, /) */
+static int braucht_klammer(const char *s, int n, int nenner)
+{
+    int d = 0;
+    for (int i = 0; i < n; i++) {
+        char c = s[i];
+        if (c == '(' || c == FR_AUF[0]) d++;
+        else if ((c == ')' || c == FR_ZU[0]) && d > 0) d--;
+        else if (d == 0 && (c == '+' || (c == '-' && i > 0 && s[i - 1] != 'E') || (nenner && (c == '*' || c == '/'))))
+            return 1;
+    }
+    return 0;
+}
+
+static void lin_teil(const char *s, int n, char *out, int *p, int max)
+{
+    for (int i = 0; i < n && *p < max - 1; i++) {
+        if (s[i] != FR_AUF[0]) { if (s[i] != FR_STRICH[0] && s[i] != FR_ZU[0]) out[(*p)++] = s[i]; continue; }
+        int d = 1, m = -1, j = i + 1;
+        for (; j < n; j++) {
+            if (s[j] == FR_AUF[0]) d++;
+            else if (s[j] == FR_STRICH[0] && d == 1) m = j;
+            else if (s[j] == FR_ZU[0] && --d == 0) break;
+        }
+        if (m < 0) m = j;
+        int kz = braucht_klammer(s + i + 1, m - i - 1, 0), kn = braucht_klammer(s + m + 1, j - m - 1, 1);
+        if (kz && *p < max - 1) out[(*p)++] = '(';
+        lin_teil(s + i + 1, m - i - 1, out, p, max);
+        if (kz && *p < max - 1) out[(*p)++] = ')';
+        if (*p < max - 1) out[(*p)++] = '/';
+        if (kn && *p < max - 1) out[(*p)++] = '(';
+        if (m < j) lin_teil(s + m + 1, j - m - 1, out, p, max);
+        if (kn && *p < max - 1) out[(*p)++] = ')';
+        i = j;
+    }
+}
+
+void linear(const char *s, char *out, int n)
+{
+    int p = 0;
+    lin_teil(s, (int)strlen(s), out, &p, n);
+    out[p] = 0;
+}
+
 static void sb0(void) { SB[0] = 0; }
 static void sa(const char *s)
 {

@@ -10,7 +10,7 @@ find_package(Gint 2.9 REQUIRED)
 
 add_executable(messab src/main.c src/mcore.c ../src/core.c)
 target_compile_options(messab PRIVATE -Wall -Wextra -Os -std=gnu11)
-target_include_directories(messab PRIVATE src ../src)
+target_include_directories(messab PRIVATE src ../src ../common)
 target_link_libraries(messab Gint::Gint)
 
 if("${FXSDK_PLATFORM_LONG}" STREQUAL fxCG50)

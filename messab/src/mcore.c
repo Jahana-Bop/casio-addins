@@ -193,11 +193,11 @@ int mt_abweichung(out_t *o, double x, double xr)
 
     put(o, L_HEAD, "Relative Messabweichung");
     put(o, L_INFO, "bezogen auf den richtigen Wert:");
-    put(o, L_INFO, "e_rel = e_abs / xR");
+    put(o, L_FORMULA, "e_rel = " FR_AUF "e_abs" FR_STRICH "xR" FR_ZU);
     sb0(); sa("e_rel = "); sn(e, 0); sa(" / "); sn(xr, 1); emit(o, L_TEXT);
     sb0(); sa("e_rel = "); prozent(e / xr); emit(o, L_RESULT);
     put(o, L_INFO, "bezogen auf den Messwert (Schaetzwert):");
-    put(o, L_INFO, "e_rel = e_abs / x");
+    put(o, L_FORMULA, "e_rel = " FR_AUF "e_abs" FR_STRICH "x" FR_ZU);
     sb0(); sa("e_rel = "); sn(e, 0); sa(" / "); sn(x, 1); emit(o, L_TEXT);
     sb0(); sa("e_rel = "); prozent(e / x); emit(o, L_RESULT);
 
@@ -240,7 +240,7 @@ static void vertrauen_schritte(out_t *o, double xq, double s, int n, int vn)
     int tab;
     double t = t_wert(n, vn, &tab);
     sb0(); sa("Vertrauensbereich ("); sa(VN_NAME[vn]); sa(")"); emit(o, L_HEAD);
-    put(o, L_INFO, "u = t / sqrt(n) * s   (Messunsicherheit)");
+    put(o, L_FORMULA, "u = " FR_AUF "t" FR_STRICH "sqrt(n)" FR_ZU " * s   (Messunsicherheit)");
     sb0(); sa("t (n="); si(n); sa(", "); sa(VN_NAME[vn]); sa(") = "); sn(t, 0); emit(o, L_TEXT);
     if (!tab) put(o, L_INFO, "(n nicht in der Tabelle: zwischen den Zeilen interpoliert)");
     double u = t / m_sqrt(n) * s;
@@ -279,7 +279,7 @@ static int histo_folie14(out_t *o, const double *v, int n, double xq, double s, 
     if (k < 2) k = 2;
     if (k > MAXKLASSEN) k = MAXKLASSEN;
     sb0(); sa("K = 5*lg("); si(n); sa(") + 1 = "); sn(kf, 0); sa("  -> K = "); si(k); emit(o, L_RESULT);
-    put(o, L_INFO, "Klassenbreite b = (x_max - x_min) / (K - 1)");
+    put(o, L_FORMULA, "Klassenbreite b = " FR_AUF "x_max - x_min" FR_STRICH "K - 1" FR_ZU);
     double b = (mx - mn) / (k - 1);
     sb0(); sa("b = ("); sn(mx, 0); sa(" - "); sn(mn, 1); sa(") / "); si(k - 1); sa(" = "); sn(b, 0); emit(o, L_RESULT);
     put(o, L_INFO, "Tipp Folie 14: Start bei x_min - b/2,");
@@ -319,7 +319,7 @@ int mt_statistik(out_t *o, const double *v, int n)
     double m = sum / n;
 
     put(o, L_HEAD, "Mittelwert");
-    put(o, L_INFO, "mu = x_quer = (x1 + x2 + ... + xn) / n");
+    put(o, L_FORMULA, "mu = x_quer = " FR_AUF "x1 + x2 + ... + xn" FR_STRICH "n" FR_ZU);
     sb0(); sa("Summe = ");
     for (int i = 0; i < n && i < 6; i++) { if (i) sa("+"); sn(v[i], 1); }
     if (n > 6) sa("+...");
@@ -341,13 +341,13 @@ int mt_statistik(out_t *o, const double *v, int n)
 
     double var_n = q / n, sig = m_sqrt(var_n);
     put(o, L_HEAD, "Grundgesamtheit: sigma (durch N)");
-    put(o, L_INFO, "sigma^2 = Q / N   (Folie 17)");
+    put(o, L_FORMULA, "sigma^2 = " FR_AUF "Q" FR_STRICH "N" FR_ZU "   (Folie 17)");
     sb0(); sa("sigma^2 = "); sn(q, 0); sa(" / "); si(n); sa(" = "); sn(var_n, 0); emit(o, L_RESULT);
     sb0(); sa("sigma = sqrt("); sn(var_n, 0); sa(") = "); sn(sig, 0); emit(o, L_RESULT);
 
     double var_s = q / (n - 1), s = m_sqrt(var_s);
     put(o, L_HEAD, "Stichprobe: s (durch n-1)");
-    put(o, L_INFO, "s^2 = Q / (n-1)   (Folie 18)");
+    put(o, L_FORMULA, "s^2 = " FR_AUF "Q" FR_STRICH "n - 1" FR_ZU "   (Folie 18)");
     sb0(); sa("s^2 = "); sn(q, 0); sa(" / "); si(n - 1); sa(" = "); sn(var_s, 0); emit(o, L_RESULT);
     sb0(); sa("s = sqrt("); sn(var_s, 0); sa(") = "); sn(s, 0); emit(o, L_RESULT);
     put(o, L_INFO, "Messreihe = Stichprobe -> meist s nehmen");
@@ -380,7 +380,7 @@ int mt_messreihe(out_t *o, const double *v, int n, int vn, hist_t *h)
     sb0(); sa("x_quer = "); sn(sum, 0); sa(" / "); si(n); sa(" = "); sn(xq, 0); emit(o, L_RESULT);
 
     put(o, L_HEAD, "Empirische Standardabweichung s");
-    put(o, L_INFO, "s^2 = Summe (xi - x_quer)^2 / (n-1)");
+    put(o, L_FORMULA, "s^2 = " FR_AUF "Summe (xi - x_quer)^2" FR_STRICH "n - 1" FR_ZU);
     double q = 0;
     for (int i = 0; i < n; i++) {
         double d = v[i] - xq;
@@ -590,7 +590,7 @@ void mt_formeln(out_t *o)
         { "F", "mu = x_quer = Summe xi / n" },
         { "F", "sigma^2 = Summe (xi - mu)^2 / N   (alle Werte)" },
         { "F", "s^2 = Summe (xi - x_quer)^2 / (n-1)" },
-        { "F", "u = t/sqrt(n) * s,  Ergebnis x_quer +- u" },
+        { "F", "u = " FR_AUF "t" FR_STRICH "sqrt(n)" FR_ZU " * s,  Ergebnis x_quer +- u" },
         { "I", "Technik meist alpha = 5 % (95 %)" },
         { "F", "K = 5 lg(n) + 1,  b = (xmax-xmin)/(K-1)" },
         { "F", "h_abs = nk/b,  h_rel = nk/(n*b)" },
@@ -734,7 +734,7 @@ int mt_normal_p(out_t *o, double mu, double sig, double a, double b)
     if (b <= a) { put(o, L_RESULT, "b muss groesser als a sein."); return 1; }
     double za = (a - mu) / sig, zb = (b - mu) / sig;
     put(o, L_HEAD, "Standardisieren");
-    put(o, L_INFO, "z = (x - mu) / sigma");
+    put(o, L_FORMULA, "z = " FR_AUF "x - mu" FR_STRICH "sigma" FR_ZU);
     sb0(); sa("za = ("); sn(a, 0); sa(" - "); sn(mu, 1); sa(") / "); sn(sig, 0); sa(" = "); sn(za, 0); emit(o, L_TEXT);
     sb0(); sa("zb = ("); sn(b, 0); sa(" - "); sn(mu, 1); sa(") / "); sn(sig, 0); sa(" = "); sn(zb, 0); emit(o, L_TEXT);
     put(o, L_HEAD, "Wahrscheinlichkeit");
@@ -746,7 +746,7 @@ int mt_normal_p(out_t *o, double mu, double sig, double a, double b)
     sb0(); sa("P(x <= a) = "); prozent(pa); emit(o, L_TEXT);
     sb0(); sa("P(x > b)  = "); prozent(1 - pb); emit(o, L_TEXT);
     put(o, L_HEAD, "Dichtefunktion (Folie 20)");
-    put(o, L_INFO, "f(x) = 1/(sqrt(2pi)*sigma) * e^(-0.5((x-mu)/sigma)^2)");
+    put(o, L_FORMULA, "f(x) = " FR_AUF "1" FR_STRICH "sqrt(2pi)*sigma" FR_ZU " * e^(-0.5(" FR_AUF "x-mu" FR_STRICH "sigma" FR_ZU ")^2)");
     sb0(); sa("f(a) = "); sn(dichte01(za) / sig, 0); sa("   f(b) = "); sn(dichte01(zb) / sig, 0); emit(o, L_TEXT);
     sb0(); sa("f(mu) = Maximum = "); sn(dichte01(0) / sig, 0); emit(o, L_TEXT);
     put(o, L_INFO, "Tipp: 'kleiner als b' mit a = -1E99");

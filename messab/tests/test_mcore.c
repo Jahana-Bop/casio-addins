@@ -11,8 +11,19 @@
 
 static out_t O;
 static int fails = 0;
-static void show(const char *name) { printf("\n===== %s =====\n", name); for (int i = 0; i < O.n; i++) printf("%c %s\n", " #>-="[O.l[i].kind], O.l[i].t); }
-static int has(const char *s) { for (int i = 0; i < O.n; i++) if (strstr(O.l[i].t, s)) return 1; return 0; }
+/* Zeilen koennen Bruch-Markierungen enthalten (core.h) -> in normale Schreibweise umwandeln */
+static void show(const char *name)
+{
+    char t[2 * LINELEN];
+    printf("\n===== %s =====\n", name);
+    for (int i = 0; i < O.n; i++) { linear(O.l[i].t, t, sizeof t); printf("%c %s\n", " #>-="[O.l[i].kind], t); }
+}
+static int has(const char *s)
+{
+    char t[2 * LINELEN];
+    for (int i = 0; i < O.n; i++) { linear(O.l[i].t, t, sizeof t); if (strstr(t, s)) return 1; }
+    return 0;
+}
 static void expect(const char *s) { if (!has(s)) { printf("!!! FEHLT: %s\n", s); fails++; } }
 static void near(const char *what, double got, double want, double tol)
 {
