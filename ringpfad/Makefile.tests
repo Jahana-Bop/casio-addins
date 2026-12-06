@@ -1,5 +1,0 @@
-# Tests am PC (ohne Taschenrechner):  make -f Makefile.tests
-test:
-	gcc -std=c99 -Wall -Wextra -g -fsanitize=address,undefined -fno-sanitize-recover=all \
-	    -Isrc src/rpgcore.c tests/test_rpg.c -o /tmp/rpg_test
-	/tmp/rpg_test

@@ -91,16 +91,6 @@ jobs:
         working-directory: masche
         run: fxsdk build-cg
 
-      # ---------- Spiel RINGPFAD (Action-Roguelite) ----------
-      - name: RINGPFAD Spiellogik testen
-        continue-on-error: true
-        working-directory: ringpfad
-        run: make -f Makefile.tests || { echo "::error title=Test fehlgeschlagen::Ordner $(basename "$PWD") - siehe Protokoll dieses Schritts"; exit 1; }
-
-      - name: RINGPFAD bauen
-        working-directory: ringpfad
-        run: fxsdk build-cg
-
       # ---------- Spiel PARABEL (Mathe-Training) ----------
       - name: PARABEL Aufgaben testen
         continue-on-error: true
@@ -126,12 +116,22 @@ jobs:
         working-directory: messab
         run: fxsdk build-cg
 
+      # ---------- ETLF1 (ET Grundlagen, Lernfeld 1) ----------
+      - name: ETLF1 Rechenkern testen
+        continue-on-error: true
+        working-directory: etlf1
+        run: make -f Makefile.tests || { echo "::error title=ETLF1-Test fehlgeschlagen::siehe Protokoll"; exit 1; }
+
+      - name: ETLF1 bauen
+        working-directory: etlf1
+        run: fxsdk build-cg
+
       # Alle fertigen Add-ins in einem Download (ohne Ordner, direkt die .g3a-Dateien)
       - name: Add-ins einsammeln
         if: always()
         run: |
           mkdir -p ergebnis
-          cp -v QUADFKT.g3a masche/MASCHE.g3a ringpfad/RINGPFAD.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a messab/MESSAB.g3a ergebnis/ 2>&1 || true
+          cp -v QUADFKT.g3a masche/MASCHE.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a messab/MESSAB.g3a etlf1/ETLF1.g3a ergebnis/ 2>&1 || true
 
       - name: Ergebnis bereitstellen
         if: always()
