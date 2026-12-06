@@ -1,4 +1,4 @@
-/* MESSAB - Messabweichung und Messunsicherheit, Add-in fuer Casio fx-CG50 (gint / fxSDK)
+/* ETLF2 (frueher MESSAB) - Messabweichung und Messunsicherheit, Add-in fuer Casio fx-CG50 (gint / fxSDK)
  * Deckt das ganze Skript "3 Messabweichung und Messunsicherheit" ab:
  * Rechnungen mit Rechenweg, Grafiken (Histogramm, Normalverteilung) und Theorie.
  * Die Rechnungen stehen in mcore.c (am PC testbar), out_t kommt aus ../src/core.c. */
@@ -470,17 +470,20 @@ static int ask_werte(int n, double *v)
 
 static int ask_niveau(void)
 {
-    static const char *vitems[VN_ANZAHL] = { "68.3 %", "95 % (Technik meist)", "99 %", "99.73 %" };
+    static const char *vitems[VN_ANZAHL] = { "68.26 % (Standardunsicherheit)", "90 %", "95 % (Technik meist)",
+                                             "98 %", "99 %", "99.5 %", "99.73 %" };
     return menu("Vertrauensniveau 1-alpha", vitems, VN_ANZAHL, VN_95);
 }
 
 /* ---------------- 1: Messabweichung ---------------- */
 static void bereich_abweichung(void)
 {
-    static const char *it[] = { "Abs./rel. Messabweichung", "Vollstaendiges Messergebnis" };
+    static const char *it[] = { "Abs./rel. Messabweichung", "Vollstaendiges Messergebnis",
+                                "Laborkabel (Leitungswiderstand)", "Strom-/spannungsrichtig messen",
+                                "Laengenausdehnung (Massband)", "Kalibrierung mit 2 Punkten" };
     int sel = 0;
     for (;;) {
-        sel = menu("Messabweichung (Folie 4-7)", it, 2, sel);
+        sel = menu("Messabweichung", it, 6, sel);
         if (sel < 0) return;
         out_clear(&OUT); GR = GR_KEINE;
         if (sel == 0) {
@@ -488,11 +491,36 @@ static void bereich_abweichung(void)
             if (!form("Abs./rel. Messabweichung", "z.B. Shunt: Messgeraet 0.212 Ohm,", "Kalibrierlabor 0.207 Ohm", f, 2)) continue;
             mt_abweichung(&OUT, f[0].val, f[1].val);
             results("Messabweichung");
-        } else {
+        } else if (sel == 1) {
             field_t f[3] = { { "Messwert x", "", 0, 0 }, { "bek. syst. Abw.", "", 0, 0 }, { "Unsicherheit u", "", 0, 0 } };
             if (!form("Vollstaendiges Messergebnis", "korrigiert +- Messunsicherheit", "syst. Abw. mit Vorzeichen (0 = keine)", f, 3)) continue;
             mt_vollstaendig(&OUT, f[0].val, f[1].val, f[2].val);
             results("Vollstaendiges Messergebnis");
+        } else if (sel == 2) {
+            field_t f[6] = { { "Spannung U (V)", "", 0, 0 }, { "Strom I (A)", "", 0, 0 }, { "Kabellaenge je (m)", "", 0, 0 },
+                             { "Querschnitt (mm^2)", "", 0, 0 }, { "rho (0=Kupfer)", "", 0, 0 }, { "Anzahl Kabel (0=2)", "", 0, 0 } };
+            if (!form(it[2], "Uebung Aufg. 1: 3.378 V, 0.1 A,", "2 m, 0.5 mm^2, rho 0.0175, 2 Kabel", f, 6)) continue;
+            mt_leitung(&OUT, f[0].val, f[1].val, f[2].val, f[3].val, f[4].val, f[5].val);
+            results(it[2]);
+        } else if (sel == 3) {
+            static const char *art[] = { "stromrichtig (A direkt vor R)", "spannungsrichtig (V direkt an R)" };
+            int a = menu("Welche Schaltung?", art, 2, 0);
+            if (a < 0) continue;
+            field_t f[4] = { { "Spannung U (V)", "", 0, 0 }, { "Strom I (A)", "", 0, 0 }, { "RA Amperemeter", "", 0, 0 }, { "RV Voltmeter", "", 0, 0 } };
+            if (!form(art[a], "Uebung Aufg. 2: 1.25 V, 0.2 A,", "RA = 0.5 Ohm, RV = 150 Ohm", f, 4)) continue;
+            mt_schaltung(&OUT, a, f[0].val, f[1].val, f[2].val, f[3].val);
+            results(art[a]);
+        } else if (sel == 4) {
+            field_t f[4] = { { "Laenge L0", "", 0, 0 }, { "alpha (1/K)", "", 0, 0 }, { "Temperatur T", "", 0, 0 }, { "Bezug T0", "", 0, 0 } };
+            if (!form(it[4], "Uebung Aufg. 3: 15 m, 16E-6,", "40 C, T0 = 20 C", f, 4)) continue;
+            mt_laenge(&OUT, f[0].val, f[1].val, f[2].val, f[3].val);
+            results(it[4]);
+        } else {
+            field_t f[5] = { { "Referenz 1 (wahr)", "", 0, 0 }, { "Anzeige 1", "", 0, 0 }, { "Referenz 2 (wahr)", "", 0, 0 },
+                             { "Anzeige 2", "", 0, 0 }, { "Messwert (Anzeige)", "", 0, 0 } };
+            if (!form(it[5], "Uebung Aufg. 4: 0 -> -0.8, 100 -> 98.2,", "Messwert 52", f, 5)) continue;
+            mt_kalib(&OUT, f[0].val, f[1].val, f[2].val, f[3].val, f[4].val);
+            results(it[5]);
         }
     }
 }
@@ -502,11 +530,12 @@ static void bereich_statistik(void)
 {
     static const char *it[] = { "Mittelwert mu, sigma und s", "Vertrauensbereich aus Messwerten",
                                 "Vertrauensbereich aus x_quer, s, n", "Histogramm aus Messwerten",
-                                "Histogramm mit eigenen Klassen" };
+                                "Histogramm mit eigenen Klassen", "Histogramm: Werte + Grenzen",
+                                "Wahrscheinlichkeit aus Histogramm", "Zentraler Grenzwertsatz (Wuerfel)" };
     int sel = 0;
     double v[MAXWERTE];
     for (;;) {
-        sel = menu("Statistik + Messreihe (Folie 13-23)", it, 5, sel);
+        sel = menu("Statistik + Messreihe", it, 8, sel);
         if (sel < 0) return;
         out_clear(&OUT); GR = GR_KEINE;
         if (sel == 0) {
@@ -535,6 +564,36 @@ static void bereich_statistik(void)
             mt_histogramm(&OUT, v, n, &HIST);
             GR = GR_HIST;
             results("Histogramm (Folie 14)");
+        } else if (sel == 5) {
+            int n = ask_n("Histogramm mit Grenzen");
+            if (n <= 0 || !ask_werte(n, v)) continue;
+            field_t fk[2] = { { "Anzahl Klassen", "", 0, 0 }, { "Regel 0/1/2", "", 0, 0 } };
+            if (!form("Klassen", "Regel: 0 = [a,b)  1 = (a,b]", "2 = zur Mitte hin geschlossen (Uebung)", fk, 2)) continue;
+            int k = (int)(fk[0].val + 0.5);
+            if (k < 1 || k > 12) continue;
+            static char lg[13][12];
+            static field_t g[13];
+            for (int i = 0; i <= k; i++) {
+                char t[6]; strcpy(lg[i], "Grenze "); itoa_s(i + 1, t); strcat(lg[i], t);
+                g[i].label = lg[i]; g[i].term = 0;
+            }
+            if (!form("Klassengrenzen", "aufsteigend, k Klassen = k+1 Grenzen", "z.B. 9.6 9.8 9.95 10.05 10.2 10.4", g, k + 1)) continue;
+            double gr[13];
+            for (int i = 0; i <= k; i++) gr[i] = g[i].val;
+            mt_klassen_werte(&OUT, v, n, k, gr, (int)(fk[1].val + 0.5), &HIST);
+            GR = GR_HIST;
+            results("Histogramm mit Grenzen");
+        } else if (sel == 6) {
+            field_t f[2] = { { "von a", "", 0, 0 }, { "bis b", "", 0, 0 } };
+            if (!form(it[6], "nutzt das letzte Histogramm", "z.B. 9.8 bis 10.2", f, 2)) continue;
+            mt_hist_p(&OUT, &HIST, f[0].val, f[1].val);
+            results(it[6]);
+        } else if (sel == 7) {
+            field_t f[1] = { { "Anzahl Wuerfel (1-6)", "", 0, 0 } };
+            if (!form(it[7], "Augensumme von n Wuerfeln", "F1 im Ergebnis: Histogramm", f, 1)) continue;
+            mt_wuerfel(&OUT, (int)(f[0].val + 0.5), &HIST);
+            GR = GR_HIST;
+            results(it[7]);
         } else {
             field_t fk[1] = { { "Anzahl Klassen", "", 0, 0 } };
             if (!form("Eigene Klassen (Folie 15)", "Klassen duerfen verschieden breit sein", "z.B. 3 Klassen", fk, 1)) continue;
@@ -622,13 +681,23 @@ static void bereich_fort(void)
 {
     static const char *it[] = { "Eigene Formel y=f(x1..x4)", "Summe y = x1 + x2", "Differenz y = x1 - x2",
                                 "Produkt y = x1 * x2", "Quotient y = x1 / x2", "Potenz y = x^n",
-                                "Sinus y = sin x", "Kosinus y = cos x" };
+                                "Sinus y = sin x", "Kosinus y = cos x", "Totales Differential (Steigungen)" };
     int sel = 0;
     for (;;) {
-        sel = menu("Fehlerfortpflanzung (Folie 10-26)", it, 8, sel);
+        sel = menu("Fehlerfortpflanzung (Folie 10-26)", it, 9, sel);
         if (sel < 0) return;
         out_clear(&OUT); GR = GR_KEINE;
         if (sel == 0) { fort_formel(); continue; }
+        if (sel == 8) {
+            field_t f[6] = { { "Steigung 1 (25%=0.25)", "", 0, 0 }, { "dx1", "", 0, 0 }, { "Steigung 2", "", 0, 0 },
+                             { "dx2", "", 0, 0 }, { "Steigung 3 (0=ohne)", "", 0, 0 }, { "dx3", "", 0, 0 } };
+            if (!form(it[8], "dz = Summe Steigung * dx", "z.B. 0.25, 10 und 0.1, 5", f, 6)) continue;
+            double g[3], d[3];
+            for (int i = 0; i < 3; i++) { g[i] = f[2 * i].val; d[i] = f[2 * i + 1].val; }
+            mt_totdiff(&OUT, (g[2] != 0 || d[2] != 0) ? 3 : 2, g, d);
+            results(it[8]);
+            continue;
+        }
         int op = sel - 1;
         const char *h1 = "dx = Abweichung mit Vorzeichen";
         const char *h2 = "(fuer u wird der Betrag genommen)";
@@ -713,7 +782,7 @@ int main(void)
     };
     int sel = 0;
     for (;;) {
-        sel = menu("MESSAB - Messabweichung", items, 8, sel);
+        sel = menu("ETLF2 - Messabweichung", items, 8, sel);
         if (sel < 0) { g_speichern(); return 1; }
         switch (sel) {
         case 0: bereich_abweichung(); break;

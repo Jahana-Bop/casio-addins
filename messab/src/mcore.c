@@ -5,7 +5,8 @@
 
 const char *OP_NAME[OP_ANZAHL] = { "Summe x1+x2", "Differenz x1-x2", "Produkt x1*x2", "Quotient x1/x2",
                                    "Potenz x^n", "Sinus sin(x)", "Kosinus cos(x)" };
-const char *VN_NAME[VN_ANZAHL] = { "68.3 %", "95 %", "99 %", "99.73 %" };
+const char *VN_NAME[VN_ANZAHL] = { "68.26 %", "90 %", "95 %", "98 %", "99 %", "99.5 %", "99.73 %" };
+static const char *VN_ALPHA[VN_ANZAHL] = { "31.74 %", "10 %", "5 %", "2 %", "1 %", "0.5 %", "0.27 %" };
 
 /* ------------------------------------------------------------------ */
 /* Mathe-Helfer                                                        */
@@ -177,6 +178,10 @@ static void emit(out_t *o, int kind)
 }
 static void put(out_t *o, int kind, const char *s) { sb0(); sa(s); emit(o, kind); }
 static void prozent(double r) { sn(r, 0); sa(" = "); sn(r * 100, 0); sa(" %"); }
+/* Bruch im Rechenweg: fa() Zaehler fm() Nenner fz() */
+static void fa(void) { sa(FR_AUF); }
+static void fm(void) { sa(FR_STRICH); }
+static void fz(void) { sa(FR_ZU); }
 
 /* ------------------------------------------------------------------ */
 /* 1) absolute und relative Messabweichung (Folie 4-6)                  */
@@ -210,28 +215,54 @@ int mt_abweichung(out_t *o, double x, double xr)
 /* ------------------------------------------------------------------ */
 /* 2) Messreihe: Mittelwert, s, Vertrauensbereich, Histogramm          */
 /* ------------------------------------------------------------------ */
-/* t-Tabelle von Folie 22. Zeile "unendlich" mit n = 0 (1/n = 0). */
-static const int TN[9] = { 2, 3, 4, 5, 6, 10, 20, 50, 0 };
-static const double TT[VN_ANZAHL][9] = {
-    { 1.84, 1.32, 1.20, 1.15, 1.11, 1.06, 1.03, 1.01, 1.00 },
-    { 12.7, 4.30, 3.18, 2.78, 2.57, 2.26, 2.09, 2.01, 1.96 },
-    { 63.7, 9.93, 5.84, 4.6, 4.03, 3.25, 2.86, 2.68, 2.58 },
-    { 235.8, 19.21, 9.22, 6.62, 5.51, 4.09, 3.45, 3.16, 3.00 },
+/* t-Tabelle vom Blatt "Ausgewaehlte Werte fuer t in Abhaengigkeit des Vertrauensniveaus".
+ * Tabelle 1: Spalten 68.26 / 90 / 95 / 99 / 99.5 / 99.73 %, letzte Zeile "> 200" (n = 0). */
+#define TN1 17
+static const int TN[TN1] = { 2, 3, 4, 5, 6, 8, 10, 13, 20, 30, 32, 50, 80, 100, 125, 200, 0 };
+static const double TT[6][TN1] = {
+    { 1.84, 1.32, 1.20, 1.15, 1.11, 1.08, 1.06, 1.05, 1.03, 1.02, 1.02, 1.01, 1.00, 1.00, 1.00, 1.00, 1.00 },
+    { 6.31, 2.92, 2.35, 2.13, 2.02, 1.90, 1.83, 1.78, 1.73, 1.70, 1.70, 1.68, 1.66, 1.66, 1.66, 1.66, 1.65 },
+    { 12.71, 4.30, 3.18, 2.78, 2.57, 2.37, 2.26, 2.18, 2.09, 2.05, 2.04, 2.01, 1.99, 1.98, 1.98, 1.97, 1.96 },
+    { 63.66, 9.93, 5.84, 4.60, 4.03, 3.50, 3.25, 3.05, 2.86, 2.76, 2.74, 2.68, 2.64, 2.63, 2.62, 2.60, 2.58 },
+    { 127.32, 14.09, 7.45, 5.60, 4.77, 4.03, 3.69, 3.43, 3.17, 3.04, 3.02, 2.94, 2.89, 2.87, 2.86, 2.84, 2.81 },
+    { 235.80, 19.21, 9.22, 6.62, 5.51, 4.53, 4.09, 3.76, 3.45, 3.28, 3.26, 3.16, 3.10, 3.08, 3.07, 3.04, 3.00 },
 };
+/* Tabelle 2: n = 10 ... 30 einzeln, Spalten 90 / 95 / 98 / 99 % */
+static const double T2[4][21] = {
+    { 1.83, 1.81, 1.80, 1.78, 1.77, 1.76, 1.75, 1.75, 1.74, 1.73, 1.73, 1.73, 1.72, 1.72, 1.71, 1.71, 1.71, 1.71, 1.71, 1.70, 1.70 },
+    { 2.26, 2.23, 2.20, 2.18, 2.16, 2.14, 2.13, 2.12, 2.11, 2.10, 2.09, 2.09, 2.08, 2.07, 2.07, 2.06, 2.06, 2.06, 2.05, 2.05, 2.05 },
+    { 2.82, 2.76, 2.72, 2.68, 2.65, 2.62, 2.60, 2.58, 2.57, 2.55, 2.54, 2.53, 2.52, 2.51, 2.50, 2.49, 2.49, 2.48, 2.47, 2.46, 2.46 },
+    { 3.25, 3.17, 3.11, 3.05, 3.01, 2.98, 2.95, 2.92, 2.90, 2.88, 2.86, 2.85, 2.83, 2.82, 2.81, 2.80, 2.79, 2.78, 2.77, 2.76, 2.76 },
+};
+static const int SP1[VN_ANZAHL] = { 0, 1, 2, -1, 3, 4, 5 };    /* Spalte in Tabelle 1 */
+static const int SP2[VN_ANZAHL] = { -1, 0, 1, 2, 3, -1, -1 };  /* Spalte in Tabelle 2 */
+
+/* Tabelle 1: genau oder zwischen zwei Zeilen linear in 1/n (fuer grosse n gegen die Zeile "> 200") */
+static double t_tab1(int n, int sp, int *tab)
+{
+    *tab = 0;
+    for (int i = 0; i < TN1 - 1; i++)
+        if (TN[i] == n) { *tab = 1; return TT[sp][i]; }
+    for (int i = 0; i < TN1 - 1; i++) {
+        double a = 1.0 / TN[i], b = TN[i + 1] ? 1.0 / TN[i + 1] : 0, z = 1.0 / n;
+        if (z < a && z > b) return TT[sp][i] + (TT[sp][i + 1] - TT[sp][i]) * (a - z) / (a - b);
+    }
+    return TT[sp][TN1 - 1];
+}
 
 double t_wert(int n, int vn, int *tab)
 {
     if (vn < 0 || vn >= VN_ANZAHL) vn = VN_95;
     *tab = 0;
     if (n < 2) n = 2;
-    for (int i = 0; i < 8; i++)
-        if (TN[i] == n) { *tab = 1; return TT[vn][i]; }
-    /* zwischen zwei Tabellenzeilen: linear in 1/n (fuer grosse n gegen den Wert "unendlich") */
-    for (int i = 0; i < 8; i++) {
-        double a = 1.0 / TN[i], b = TN[i + 1] ? 1.0 / TN[i + 1] : 0, z = 1.0 / n;
-        if (z < a && z > b) return TT[vn][i] + (TT[vn][i + 1] - TT[vn][i]) * (a - z) / (a - b);
-    }
-    return TT[vn][8];
+    if (SP2[vn] >= 0 && n >= 10 && n <= 30) { *tab = 1; return T2[SP2[vn]][n - 10]; }
+    if (SP1[vn] >= 0) return t_tab1(n, SP1[vn], tab);
+    /* 98 % gibt es nur fuer n = 10..30: zwischen 95 % und 99 % schaetzen, am Tabellenrand passend */
+    int nb = n < 10 ? 0 : 20;
+    double r = (T2[2][nb] - T2[1][nb]) / (T2[3][nb] - T2[1][nb]);
+    double a = t_tab1(n, 2, tab), b = t_tab1(n, 3, tab);
+    *tab = 0;
+    return a + r * (b - a);
 }
 
 /* Baustein: Vertrauensbereich x_quer +- t/sqrt(n)*s (Folie 22) */
@@ -242,14 +273,15 @@ static void vertrauen_schritte(out_t *o, double xq, double s, int n, int vn)
     sb0(); sa("Vertrauensbereich ("); sa(VN_NAME[vn]); sa(")"); emit(o, L_HEAD);
     put(o, L_FORMULA, "u = " FR_AUF "t" FR_STRICH "sqrt(n)" FR_ZU " * s   (Messunsicherheit)");
     sb0(); sa("t (n="); si(n); sa(", "); sa(VN_NAME[vn]); sa(") = "); sn(t, 0); emit(o, L_TEXT);
-    if (!tab) put(o, L_INFO, "(n nicht in der Tabelle: zwischen den Zeilen interpoliert)");
+    if (!tab) put(o, L_INFO, vn == VN_98 ? "(98 % nur fuer n = 10..30 in der Tabelle: geschaetzt)"
+                                    : "(n nicht in der Tabelle: zwischen den Zeilen interpoliert)");
     double u = t / m_sqrt(n) * s;
     sb0(); sa("u = "); sn(t, 0); sa(" / sqrt("); si(n); sa(") * "); sn(s, 0); emit(o, L_TEXT);
     sb0(); sa("u = "); sn(u, 0); emit(o, L_RESULT);
     sb0(); sa("Ergebnis: "); sn(xq, 0); sa(" +- "); sn(u, 0); emit(o, L_RESULT);
     sb0(); sa("Bereich: "); sn(xq - u, 0); sa(" ... "); sn(xq + u, 0); emit(o, L_TEXT);
     sb0(); sa("Erwartungswert liegt mit "); sa(VN_NAME[vn]); sa(" darin,"); emit(o, L_INFO);
-    sb0(); sa("alpha = "); sa(vn == VN_683 ? "31.7 %" : vn == VN_95 ? "5 %" : vn == VN_99 ? "1 %" : "0.27 %");
+    sb0(); sa("alpha = "); sa(VN_ALPHA[vn]);
     sa(" Ueberschreitungswahrscheinlichkeit"); emit(o, L_INFO);
 }
 
@@ -672,7 +704,7 @@ int mt_histogramm(out_t *o, const double *v, int n, hist_t *h)
 int mt_klassen(out_t *o, int k, const double *lo, const double *hi, const double *cnt, hist_t *h)
 {
     if (h) h->k = 0;
-    if (k < 1 || k > MAXKLASSEN) { put(o, L_RESULT, "1 bis 12 Klassen moeglich."); return 1; }
+    if (k < 1 || k > MAXKLASSEN) { put(o, L_RESULT, "1 bis 32 Klassen moeglich."); return 1; }
     double n = 0;
     for (int i = 0; i < k; i++) {
         if (hi[i] <= lo[i]) { sb0(); sa("Klasse "); si(i + 1); sa(": obere Grenze muss groesser sein."); emit(o, L_RESULT); return 1; }
@@ -1034,6 +1066,7 @@ const char *THEORIE_NAME[THEORIE_SEITEN] = {
     "Ursachen und Arten", "Messabweichung, Messfehler", "Systematische Abweichungen",
     "Zufaellige Abw., Statistik", "Normalverteilung", "Vertrauensbereich, t-Tabelle",
     "Fortpflanzung (Tabelle)", "Genauigkeit von Messgeraeten",
+    "Syst. Abw.: Kabel, Schaltung", "Ableitung, totales Differential", "Zentraler Grenzwertsatz",
 };
 
 /* Zeilen: '#' = Ueberschrift, '=' = Formel, '~' = Hinweis, sonst Text */
@@ -1214,6 +1247,64 @@ void mt_theorie(out_t *o, int seite)
         "~Lager- und Transportbedingungen, z.B.",
         "  -40..70 C, 5-95 % Feuchte",
         NULL };
+    static const char *const S8[] = {
+        "#Laborkabel (Uebung Aufg. 1)",
+        "=R_L = rho*l/A   (Hin- UND Rueckleiter: 2*l)",
+        "=Rx = U/I - R_L",
+        "Kupfer: rho = 0.0175 Ohm*mm^2/m",
+        "#Strom- und spannungsrichtig (Aufg. 2)",
+        "stromrichtig: A direkt vor R, V ueber A und R",
+        "=R = U/I - RA        -> fuer GROSSE R",
+        "spannungsrichtig: V direkt an R, A misst I_V mit",
+        "=R = U/(I - U/RV)    -> fuer KLEINE R",
+        "=Grenze: R = sqrt(RA*RV)",
+        "#Laengenausdehnung (Aufg. 3)",
+        "=L = L0*(1 + alpha*dT),  dT = T - T0",
+        "Massband waermer -> laenger -> zeigt zu wenig",
+        "#Kalibrierung mit 2 Punkten (Aufg. 4)",
+        "=Anzeige = m*wahr + b   (b = Offset)",
+        "=m = (Anz2 - Anz1)/(wahr2 - wahr1)",
+        "Massstabsfehler = m - 1",
+        "=korrigiert = (Anzeige - b)/m",
+        NULL };
+    static const char *const S9[] = {
+        "#Ableitung (Steigung)",
+        "=y' = dy/dx = lim dy/dx  (Tangentensteigung)",
+        "Beispiel y = x^2: y' = 2x  (x=1: 2, x=3: 6)",
+        "y heisst Stammfunktion von y'",
+        "#Partielle Ableitung",
+        "Nur nach EINER Variablen ableiten, die anderen",
+        "wie Konstanten behandeln:",
+        "=z = x^2*y:  dz/dx = 2*x*y,  dz/dy = x^2",
+        "bei x = 1, y = 2: Steigung x-Richtung 4, y-Richtung 1",
+        "#Totales Differential",
+        "=dz = (df/dx)*dx + (df/dy)*dy + ...",
+        "Beispiel Hoehenprofil: 25 % Steigung in x,",
+        "10 % in y, 10 m in x und 5 m in y gefahren:",
+        "=dh = 0.25*10 m + 0.10*5 m = 3 m",
+        "~Im Programm: Fehlerfortpflanzung ->",
+        "~  'Eigene Formel' oder 'Totales Differential'",
+        NULL };
+    static const char *const S10[] = {
+        "#Zentraler Grenzwertsatz",
+        "Die Summe vieler unabhaengiger Zufallsgroessen",
+        "ist naeherungsweise normalverteilt - egal wie",
+        "die einzelnen verteilt sind.",
+        "#Beispiel Wuerfel",
+        "1 Wuerfel: alle Augen gleich wahrscheinlich",
+        "2 Wuerfel: Dreieck, 7 am haeufigsten",
+        "3 und mehr: schon fast Glockenkurve",
+        "=mu = 3.5*n     sigma = sqrt(35/12*n)",
+        "#Bedeutung fuer die Messtechnik",
+        "Viele kleine zufaellige Einfluesse addieren",
+        "sich -> Messwerte sind normalverteilt ->",
+        "Mittelwert, s und Vertrauensbereich mit t.",
+        "#Vertrauensbereich (Mitschrift)",
+        "=x_quer +- t*s/sqrt(n)   u = t*s/sqrt(n)",
+        "Vertrauensniveau 1 - alpha (Technik: 95 %)",
+        "Ueberschreitungswahrscheinlichkeit alpha (5 %)",
+        "t aus der Student-t-Verteilung (Tabelle)",
+        NULL };
     switch (seite) {
     case 0: tx(o, S0); break;
     case 1: tx(o, S1); break;
@@ -1227,17 +1318,30 @@ void mt_theorie(out_t *o, int seite)
         put(o, L_TEXT, "Wahrscheinlichkeit 1 - alpha liegt.");
         put(o, L_FORMULA, "x_quer +- t/sqrt(n) * s   (u = t/sqrt(n)*s)");
         put(o, L_INFO, "in der Technik meist alpha = 5 %");
-        put(o, L_HEAD, "t-Tabelle (Folie 22)");
-        put(o, L_FORMULA, "n      68.3%   95%    99%    99.73%");
-        for (int i = 0; i < 9; i++) {
+        put(o, L_HEAD, "t-Tabelle 1");
+        put(o, L_FORMULA, "n    68.26  90    95    99    99.5  99.73%");
+        for (int i = 0; i < TN1; i++) {
             char t[16];
             sb0();
-            if (TN[i]) si(TN[i]); else sa("inf");
-            while (strlen(SB) < 7) sa(" ");
-            for (int v = 0; v < VN_ANZAHL; v++) {
+            if (TN[i]) si(TN[i]); else sa(">200");
+            while (strlen(SB) < 5) sa(" ");
+            for (int v = 0; v < 6; v++) {
                 gfmt(TT[v][i], t, 0);
                 sa(t);
-                if (v < VN_ANZAHL - 1) { size_t l = strlen(t); while (l++ < 7) sa(" "); }
+                if (v < 5) { size_t l = strlen(t); while (l++ < 6) sa(" "); }
+            }
+            emit(o, L_TEXT);
+        }
+        put(o, L_HEAD, "t-Tabelle 2 (n = 10 ... 30)");
+        put(o, L_FORMULA, "n    90%   95%   98%   99%");
+        for (int i = 0; i < 21; i++) {
+            char t[16];
+            sb0(); si(10 + i);
+            while (strlen(SB) < 5) sa(" ");
+            for (int v = 0; v < 4; v++) {
+                gfmt(T2[v][i], t, 0);
+                sa(t);
+                if (v < 3) { size_t l = strlen(t); while (l++ < 6) sa(" "); }
             }
             emit(o, L_TEXT);
         }
@@ -1245,6 +1349,266 @@ void mt_theorie(out_t *o, int seite)
         break;
     }
     case 6: tx(o, S6); break;
-    default: tx(o, S7); break;
+    case 7: tx(o, S7); break;
+    case 8: tx(o, S8); break;
+    case 9: tx(o, S9); break;
+    default: tx(o, S10); break;
     }
 }
+
+/* ------------------------------------------------------------------ */
+/* Histogramm aus Werten mit eigenen Grenzen, Wahrscheinlichkeit       */
+/* ------------------------------------------------------------------ */
+static int gleich(double a, double b) { return m_abs(a - b) <= 1e-9 * (1 + m_abs(a) + m_abs(b)); }
+
+int mt_klassen_werte(out_t *o, const double *v, int n, int k, const double *gr, int regel, hist_t *h)
+{
+    if (h) h->k = 0;
+    if (n < 1 || k < 1 || k > MAXKLASSEN) { put(o, L_RESULT, "Werte und 1 bis 32 Klassen noetig."); return 1; }
+    for (int i = 0; i < k; i++) if (gr[i + 1] <= gr[i]) { put(o, L_RESULT, "Grenzen muessen aufsteigend sein."); return 1; }
+    int mitte = k / 2;
+    put(o, L_HEAD, "Klassen und Zuordnung");
+    put(o, L_INFO, regel == 0 ? "[a, b): untere Grenze gehoert dazu" : regel == 1 ? "(a, b]: obere Grenze gehoert dazu"
+                              : "zur Mitte hin geschlossen (wie Uebung)");
+    double lo[MAXKLASSEN], hi[MAXKLASSEN], cnt[MAXKLASSEN];
+    int drin[MAXWERTE];
+    for (int j = 0; j < n && j < MAXWERTE; j++) drin[j] = -1;
+    for (int i = 0; i < k; i++) {
+        lo[i] = gr[i]; hi[i] = gr[i + 1]; cnt[i] = 0;
+        int lz = regel == 0 || (regel == 2 && i <= mitte);       /* links geschlossen */
+        int rz = regel == 1 || (regel == 2 && i >= mitte) || (regel == 0 && i == k - 1 && 0);
+        sb0(); sa("K"); si(i + 1); sa(": "); sa(lz ? "[" : "("); sn(lo[i], 0); sa(" ; "); sn(hi[i], 0); sa(rz ? "]" : ")"); sa("  ");
+        for (int j = 0; j < n && j < MAXWERTE; j++) {
+            if (drin[j] >= 0) continue;
+            double x = v[j];
+            int ok = (x > lo[i] || (lz && gleich(x, lo[i]))) && (x < hi[i] || (rz && gleich(x, hi[i])));
+            if (ok && !(gleich(x, lo[i]) && !lz) && !(gleich(x, hi[i]) && !rz)) { drin[j] = i; cnt[i]++; }
+        }
+        sa("n = "); sn(cnt[i], 0); emit(o, L_TEXT);
+        sb0(); sa("   ");
+        int m = 0;
+        for (int j = 0; j < n && j < MAXWERTE; j++) if (drin[j] == i) { if (m++) sa(" "); sn(v[j], 0); }
+        if (m) emit(o, L_INFO);
+    }
+    int raus = 0;
+    for (int j = 0; j < n && j < MAXWERTE; j++) if (drin[j] < 0) raus++;
+    if (raus) { sb0(); si(raus); sa(" Wert(e) liegen in keiner Klasse!"); emit(o, L_RESULT); }
+    if (mt_klassen(o, k, lo, hi, cnt, h)) return 1;
+    /* Kennwerte und Normalverteilung zum Vergleich */
+    double sum = 0, q = 0;
+    for (int j = 0; j < n; j++) sum += v[j];
+    double xq = sum / n;
+    for (int j = 0; j < n; j++) q += (v[j] - xq) * (v[j] - xq);
+    put(o, L_HEAD, "Mittelwert und Standardabweichung");
+    sb0(); sa("x_quer = "); fa(); sa("Summe x"); fm(); sa("n"); fz(); sa(" = "); fa(); sn(sum, 0); fm(); si(n); fz(); sa(" = "); sn(xq, 0); emit(o, L_RESULT);
+    if (n > 1) {
+        double sd = m_sqrt(q / (n - 1));
+        sb0(); sa("s = sqrt("); fa(); sa("Summe (x - x_quer)^2"); fm(); sa("n - 1"); fz(); sa(") = "); sn(sd, 0); emit(o, L_RESULT);
+        put(o, L_INFO, "Vollst. Ergebnis: Statistik -> Vertrauensbereich");
+        put(o, L_INFO, "aus Messwerten (Werte sind gespeichert)");
+        if (h) { h->normal = 1; h->mu = xq; h->s = sd; }
+    }
+    return 0;
+}
+
+int mt_hist_p(out_t *o, const hist_t *h, double a, double b)
+{
+    if (!h || h->k < 1) { put(o, L_RESULT, "Zuerst ein Histogramm berechnen."); return 1; }
+    if (b < a) { double t = a; a = b; b = t; }
+    put(o, L_HEAD, "Haeufigkeitsdichte an den Stellen");
+    put(o, L_INFO, "Welcher Wert ist wahrscheinlicher? -> groessere Dichte");
+    for (int r = 0; r < 2; r++) {
+        double x = r ? b : a, f = 0;
+        for (int i = 0; i < h->k; i++) if (x >= h->lo[i] && x <= h->hi[i]) { f = h->hrel[i]; break; }
+        sb0(); sa("f("); sn(x, 0); sa(") = "); sn(f, 0); sa(" 1/Einheit"); emit(o, L_TEXT);
+    }
+    sb0(); sa("Wahrscheinlichkeit P("); sn(a, 0); sa(" ... "); sn(b, 0); sa(")"); emit(o, L_HEAD);
+    put(o, L_FORMULA, "P = Summe f_k * (Breite im Bereich)   (Flaeche)");
+    double P = 0;
+    for (int i = 0; i < h->k; i++) {
+        double l = a > h->lo[i] ? a : h->lo[i], r = b < h->hi[i] ? b : h->hi[i];
+        if (r <= l) continue;
+        double t = h->hrel[i] * (r - l);
+        P += t;
+        sb0(); sa("K"); si(i + 1); sa(": "); sn(h->hrel[i], 0); sa(" * "); sn(r - l, 0); sa(" = "); sn(t, 0); emit(o, L_TEXT);
+    }
+    sb0(); sa("P = "); prozent(P); emit(o, L_RESULT);
+    return 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Zentraler Grenzwertsatz mit Wuerfeln                                */
+/* ------------------------------------------------------------------ */
+int mt_wuerfel(out_t *o, int n, hist_t *h)
+{
+    if (h) h->k = 0;
+    if (n < 1 || n > 6) { put(o, L_RESULT, "1 bis 6 Wuerfel."); return 1; }
+    double c[37] = { 0 }, d[37];
+    c[0] = 1;
+    for (int w = 0; w < n; w++) {           /* Anzahl der Moeglichkeiten je Summe falten */
+        for (int i = 0; i < 37; i++) d[i] = 0;
+        for (int i = 0; i < 37; i++) if (c[i]) for (int a = 1; a <= 6 && i + a < 37; a++) d[i + a] += c[i];
+        for (int i = 0; i < 37; i++) c[i] = d[i];
+    }
+    double ges = 1;
+    for (int w = 0; w < n; w++) ges *= 6;
+    sb0(); sa("Augensumme von "); si(n); sa(n == 1 ? " Wuerfel" : " Wuerfeln"); emit(o, L_HEAD);
+    sb0(); sa("Moeglichkeiten: 6^"); si(n); sa(" = "); sn(ges, 0); emit(o, L_TEXT);
+    put(o, L_FORMULA, "Summe  Anzahl   P");
+    for (int s = n; s <= 6 * n; s++) {
+        sb0(); si(s); while (strlen(SB) < 7) sa(" ");
+        sn(c[s], 0); while (strlen(SB) < 16) sa(" ");
+        sn(c[s] / ges * 100, 0); sa(" %");
+        emit(o, L_TEXT);
+    }
+    double mu = 3.5 * n, sg = m_sqrt(35.0 / 12 * n);
+    put(o, L_HEAD, "Kennwerte");
+    sb0(); sa("mu = 3.5*n = "); sn(mu, 0); emit(o, L_RESULT);
+    sb0(); sa("sigma = sqrt(35/12*n) = "); sn(sg, 0); emit(o, L_RESULT);
+    put(o, L_INFO, "Je mehr Wuerfel, desto mehr gleicht die");
+    put(o, L_INFO, "Verteilung einer Glockenkurve (Zentraler");
+    put(o, L_INFO, "Grenzwertsatz). F1: Histogramm + Normalvert.");
+    if (h) {
+        h->k = 5 * n + 1; h->n = (int)ges;
+        for (int i = 0; i < h->k; i++) {
+            int s = n + i;
+            h->lo[i] = s - 0.5; h->hi[i] = s + 0.5;
+            h->cnt[i] = (int)c[s]; h->habs[i] = c[s]; h->hrel[i] = c[s] / ges;
+        }
+        h->normal = n > 1; h->mu = mu; h->s = sg;
+    }
+    return 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Systematische Messabweichungen (Uebung)                             */
+/* ------------------------------------------------------------------ */
+static void abweichung_zeilen(out_t *o, const char *name, double x, double xw, const char *einheit)
+{
+    double e = x - xw;
+    sb0(); sa("e_abs = "); sa(name); sa("_ohne - "); sa(name); sa(" = "); sn(x, 0); sa(" - "); sn(xw, 1); sa(" = "); sn(e, 0); sa(einheit); emit(o, L_RESULT);
+    if (xw != 0) { sb0(); sa("e_rel = "); fa(); sa("e_abs"); fm(); sa(name); fz(); sa(" = "); prozent(e / xw); emit(o, L_RESULT); }
+}
+
+int mt_leitung(out_t *o, double U, double I, double l, double A, double rho, double anzahl)
+{
+    if (I == 0 || A <= 0) { put(o, L_RESULT, "I und A duerfen nicht 0 sein."); return 1; }
+    if (anzahl <= 0) anzahl = 2;
+    if (rho <= 0) rho = 0.0175;
+    put(o, L_HEAD, "Ohne Laborkabel");
+    double Ro = U / I;
+    sb0(); sa("Rx_ohne = "); fa(); sa("U"); fm(); sa("I"); fz(); sa(" = "); fa(); sn(U, 0); sa(" V"); fm(); sn(I, 0); sa(" A"); fz(); sa(" = "); sn(Ro, 0); sa(" Ohm"); emit(o, L_RESULT);
+    put(o, L_HEAD, "Widerstand der Laborkabel");
+    put(o, L_FORMULA, "R_L = " FR_AUF "rho*l_ges" FR_STRICH "A" FR_ZU "   (Hin- und Rueckleiter)");
+    double lg = anzahl * l, RL = rho * lg / A;
+    sb0(); sa("l_ges = "); sn(anzahl, 0); sa(" * "); sn(l, 0); sa(" m = "); sn(lg, 0); sa(" m"); emit(o, L_TEXT);
+    sb0(); sa("R_L = "); fa(); sn(rho, 0); sa("*"); sn(lg, 0); fm(); sn(A, 0); fz(); sa(" = "); sn(RL, 0); sa(" Ohm"); emit(o, L_RESULT);
+    sb0(); sa("U_L = I*R_L = "); sn(I * RL, 0); sa(" V"); emit(o, L_TEXT);
+    put(o, L_HEAD, "Mit Laborkabel (korrigiert)");
+    put(o, L_FORMULA, "Rx = " FR_AUF "U - I*R_L" FR_STRICH "I" FR_ZU " = " FR_AUF "U" FR_STRICH "I" FR_ZU " - R_L");
+    double Rx = Ro - RL;
+    sb0(); sa("Rx = "); sn(Ro, 0); sa(" - "); sn(RL, 0); sa(" = "); sn(Rx, 0); sa(" Ohm"); emit(o, L_RESULT);
+    put(o, L_HEAD, "Messabweichung");
+    abweichung_zeilen(o, "Rx", Ro, Rx, " Ohm");
+    if (Ro) { sb0(); sa("(bezogen auf Rx_ohne: "); sn(RL / Ro * 100, 0); sa(" %)"); emit(o, L_INFO); }
+    return 0;
+}
+
+int mt_schaltung(out_t *o, int sr, double U, double I, double RA, double RV)
+{
+    if (I == 0) { put(o, L_RESULT, "I darf nicht 0 sein."); return 1; }
+    double Ro = U / I, Po = U * I, R, P;
+    put(o, L_HEAD, "Ohne Innenwiderstaende");
+    sb0(); sa("R_ohne = "); fa(); sa("U"); fm(); sa("I"); fz(); sa(" = "); sn(Ro, 0); sa(" Ohm"); emit(o, L_RESULT);
+    sb0(); sa("P_ohne = U*I = "); sn(Po, 0); sa(" W"); emit(o, L_RESULT);
+    if (!sr) {
+        put(o, L_HEAD, "Stromrichtige Schaltung");
+        put(o, L_INFO, "A misst genau I_R, V misst U_R + U_A");
+        put(o, L_FORMULA, "R = " FR_AUF "U - I*RA" FR_STRICH "I" FR_ZU " = " FR_AUF "U" FR_STRICH "I" FR_ZU " - RA");
+        R = Ro - RA;
+        sb0(); sa("R = "); sn(Ro, 0); sa(" - "); sn(RA, 0); sa(" = "); sn(R, 0); sa(" Ohm"); emit(o, L_RESULT);
+        put(o, L_FORMULA, "P = I^2*R = (U - I*RA)*I");
+        P = I * I * R;
+        sb0(); sa("P = ("); sn(I, 0); sa(" A)^2 * "); sn(R, 0); sa(" Ohm = "); sn(P, 0); sa(" W"); emit(o, L_RESULT);
+        put(o, L_INFO, "geeignet fuer GROSSE Widerstaende (R >> RA)");
+    } else {
+        put(o, L_HEAD, "Spannungsrichtige Schaltung");
+        put(o, L_INFO, "V misst genau U_R, A misst I_R + I_V");
+        if (RV <= 0) { put(o, L_RESULT, "RV eingeben."); return 1; }
+        double IV = U / RV, IR = I - IV;
+        sb0(); sa("I_V = "); fa(); sa("U"); fm(); sa("RV"); fz(); sa(" = "); sn(IV, 0); sa(" A"); emit(o, L_TEXT);
+        sb0(); sa("I_R = I - I_V = "); sn(IR, 0); sa(" A"); emit(o, L_TEXT);
+        if (IR <= 0) { put(o, L_RESULT, "I_R <= 0: Werte pruefen."); return 1; }
+        R = U / IR; P = U * IR;
+        sb0(); sa("R = "); fa(); sa("U"); fm(); sa("I - U/RV"); fz(); sa(" = "); sn(R, 0); sa(" Ohm"); emit(o, L_RESULT);
+        sb0(); sa("P = U*I_R = "); sn(P, 0); sa(" W"); emit(o, L_RESULT);
+        put(o, L_INFO, "geeignet fuer KLEINE Widerstaende (R << RV)");
+    }
+    if (RA > 0 && RV > 0) { sb0(); sa("Grenze: sqrt(RA*RV) = "); sn(m_sqrt(RA * RV), 0); sa(" Ohm"); emit(o, L_INFO); }
+    put(o, L_HEAD, "Messabweichung Widerstand");
+    abweichung_zeilen(o, "R", Ro, R, " Ohm");
+    put(o, L_HEAD, "Messabweichung Leistung");
+    abweichung_zeilen(o, "P", Po, P, " W");
+    return 0;
+}
+
+int mt_laenge(out_t *o, double L0, double alpha, double T, double T0)
+{
+    double dT = T - T0, f = 1 + alpha * dT, L = L0 * f;
+    put(o, L_HEAD, "Laengenausdehnung des Massbands");
+    put(o, L_FORMULA, "L = L0*(1 + alpha*dT),   dT = T - T0");
+    sb0(); sa("dT = "); sn(T, 0); sa(" - "); sn(T0, 1); sa(" = "); sn(dT, 0); sa(" K"); emit(o, L_TEXT);
+    sb0(); sa("L = "); sn(L0, 0); sa("*(1 + "); sn(alpha, 0); sa("*"); sn(dT, 1); sa(") = "); sn(L, 0); emit(o, L_RESULT);
+    sb0(); sa("Die "); sn(L0, 0); sa("-Marke liegt wirklich bei "); sn(L, 0); emit(o, L_INFO);
+    put(o, L_HEAD, "Angezeigte Laenge bei wahrer Laenge L0");
+    put(o, L_FORMULA, "x = " FR_AUF "L0" FR_STRICH "1 + alpha*dT" FR_ZU);
+    double x = L0 / f;
+    sb0(); sa("x = "); fa(); sn(L0, 0); fm(); sn(f, 0); fz(); sa(" = "); sn(x, 0); emit(o, L_RESULT);
+    put(o, L_HEAD, "Messabweichung");
+    put(o, L_FORMULA, "e_abs = x - x_w");
+    double e = x - L0;
+    sb0(); sa("e_abs = "); sn(x, 0); sa(" - "); sn(L0, 1); sa(" = "); sn(e, 0); emit(o, L_RESULT);
+    sb0(); sa("e_rel = "); fa(); sa("e_abs"); fm(); sa("x_w"); fz(); sa(" = "); prozent(e / L0); emit(o, L_RESULT);
+    put(o, L_INFO, "(gleich: angezeigt L0, wahr L -> L0 - L)");
+    put(o, L_INFO, "waermer -> Band laenger -> zeigt zu wenig");
+    return 0;
+}
+
+int mt_kalib(out_t *o, double r1, double m1, double r2, double m2, double xm)
+{
+    if (r1 == r2) { put(o, L_RESULT, "Die Referenzwerte muessen verschieden sein."); return 1; }
+    put(o, L_HEAD, "a) Kennlinie Anzeige = m*wahr + b");
+    put(o, L_FORMULA, "m = " FR_AUF "Anz2 - Anz1" FR_STRICH "wahr2 - wahr1" FR_ZU);
+    double m = (m2 - m1) / (r2 - r1), b = m1 - m * r1;
+    sb0(); sa("m = "); fa(); sn(m2, 0); sa(" - "); sn(m1, 1); fm(); sn(r2, 0); sa(" - "); sn(r1, 1); fz(); sa(" = "); sn(m, 0); emit(o, L_RESULT);
+    sb0(); sa("b = Anz1 - m*wahr1 = "); sn(m1, 0); sa(" - "); sn(m, 0); sa("*"); sn(r1, 1); sa(" = "); sn(b, 0); emit(o, L_RESULT);
+    sb0(); sa("Offset (Nullpunktfehler) = "); sn(b, 0); emit(o, L_TEXT);
+    sb0(); sa("Massstabsfehler = m - 1 = "); sn(m - 1, 0); sa(" = "); sn((m - 1) * 100, 0); sa(" %"); emit(o, L_TEXT);
+    put(o, L_HEAD, "b) Korrekturformel");
+    put(o, L_FORMULA, "x_korr = " FR_AUF "x_Anzeige - b" FR_STRICH "m" FR_ZU);
+    sb0(); sa("x_korr = "); fa(); sa("x - "); sn(b, 1); fm(); sn(m, 0); fz(); emit(o, L_FORMULA);
+    if (xm != 0 || m1 == 0) {
+        put(o, L_HEAD, "c) Korrigierter Wert");
+        double xk = (xm - b) / m;
+        sb0(); sa("x_korr = "); fa(); sn(xm, 0); sa(" - "); sn(b, 1); fm(); sn(m, 0); fz(); sa(" = "); sn(xk, 0); emit(o, L_RESULT);
+        sb0(); sa("Abweichung der Anzeige: "); sn(xm - xk, 0); emit(o, L_TEXT);
+    }
+    return 0;
+}
+
+int mt_totdiff(out_t *o, int n, const double *g, const double *d)
+{
+    put(o, L_HEAD, "Totales Differential");
+    put(o, L_FORMULA, "dz = " FR_AUF "df" FR_STRICH "dx1" FR_ZU "*dx1 + " FR_AUF "df" FR_STRICH "dx2" FR_ZU "*dx2 + ...");
+    put(o, L_INFO, "Steigung in %: 25 % = 0.25");
+    double dz = 0;
+    sb0(); sa("dz = ");
+    for (int i = 0; i < n; i++) { if (i) sa(" + "); sn(g[i], 1); sa("*"); sn(d[i], 1); dz += g[i] * d[i]; }
+    emit(o, L_TEXT);
+    for (int i = 0; i < n; i++) { sb0(); sa("Anteil "); si(i + 1); sa(": "); sn(g[i] * d[i], 0); emit(o, L_TEXT); }
+    sb0(); sa("dz = "); sn(dz, 0); emit(o, L_RESULT);
+    put(o, L_INFO, "Kennt man f(x, y) statt der Steigungen:");
+    put(o, L_INFO, "Fehlerfortpflanzung -> Eigene Formel");
+    return 0;
+}
+

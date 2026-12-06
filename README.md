@@ -14,7 +14,7 @@ Einzeln:
 |---|---|---|---|
 | <img src="etlf1/assets-cg/icon-sel.png" width="69"> | **ET LF1** | Elektrotechnik LF1: Schaltungen, Teiler, Poti, Quellen, Leistung, Brücke, Zweipol, Kondensatoren | [ETLF1.g3a](../../releases/latest/download/ETLF1.g3a) |
 | <img src="etlf5/assets-cg/icon-sel.png" width="69"> | **ET LF5** | Magnetisches Feld, Spule, Luftspalt, Kräfte, Induktion, Eisenverluste, Arbeit, Energie, Leistung, Wirkungsgrad | [ETLF5.g3a](../../releases/latest/download/ETLF5.g3a) |
-| <img src="messab/assets-cg/icon-sel.png" width="69"> | **Messab** | Messabweichung, Messunsicherheit, Statistik, Normalverteilung | [MESSAB.g3a](../../releases/latest/download/MESSAB.g3a) |
+| <img src="messab/assets-cg/icon-sel.png" width="69"> | **ET LF2** | Messabweichung, Messunsicherheit, Statistik, Histogramm, t-Verteilung, Normalverteilung | [ETLF2.g3a](../../releases/latest/download/ETLF2.g3a) |
 | <img src="masche/assets-cg/icon-sel.png" width="69"> | **Masche** | Maschenstromanalyse mit 2 oder 3 Maschen | [MASCHE.g3a](../../releases/latest/download/MASCHE.g3a) |
 | <img src="assets-cg/icon-sel.png" width="69"> | **Quadfkt** | Quadratische Funktionen untersuchen, mit Graph | [QUADFKT.g3a](../../releases/latest/download/QUADFKT.g3a) |
 | <img src="parabel/assets-cg/icon-sel.png" width="69"> | **Parabel** | Mathe-Training zu Parabeln mit Sternen und Highscore | [PARABEL.g3a](../../releases/latest/download/PARABEL.g3a) |
@@ -63,8 +63,15 @@ Einheiten tippt ihr über die F-Tasten: F1 = k, F2 = M, F3 = m, F4 = µ, F5 = S.
 
 Längen gebt ihr in m ein, mit Vorsatz per F-Taste: F5 = c (30c = 30 cm), F3 = m (4m = 4 mm oder 4 ms). Leere Felder zählen als „gesucht“ bzw. 0.
 
-### Messab: Messabweichung und Messunsicherheit
-Absolute und relative Messabweichung, Mittelwert, Standardabweichung s und σ, Vertrauensbereich, Histogramm mit Klassen, Normalverteilung mit Grafik, Fehlerfortpflanzung mit eigener Formel, Messgeräte-Fehler und die Theorie aus den Folien.
+### ET LF2: Messabweichung und Messunsicherheit (früher „Messab“)
+- **Messabweichung:** absolut und relativ, vollständiges Messergebnis.
+- **Systematische Messabweichungen** wie in der Übung: Laborkabel (Leitungswiderstand), strom- und spannungsrichtige Messung, Längenausdehnung eines Maßbands, Kalibrierung mit zwei Punkten (Thermoelement, Offset und Maßstabsfehler).
+- **Statistik:** Mittelwert, s und σ, Vertrauensbereich mit der kompletten t-Tabelle (68,26 / 90 / 95 / 98 / 99 / 99,5 / 99,73 %).
+- **Histogramm** direkt aus den Messwerten, auch mit eigenen und ungleich breiten Klassen. Die Grenzen lassen sich „[a, b)“, „(a, b]“ oder zur Mitte hin geschlossen setzen, wie in der Zylinder-Übung. Dazu die relative Häufigkeitsdichte und die Wahrscheinlichkeit für einen Bereich.
+- **Zentraler Grenzwertsatz** mit 1 bis 6 Würfeln, als Histogramm mit Normalverteilung.
+- **Normalverteilung**, **Fehlerfortpflanzung** (eigene Formel mit partiellen Ableitungen), **totales Differential**, Messgeräte und die Theorie aus den Folien.
+
+Wer schon „Messab“ (MESSAB.g3a) auf dem Rechner hat, löscht es und kopiert ETLF2.g3a.
 
 ### Masche: Maschenstromanalyse
 Schritt für Schritt wie im Unterricht: Bauteile eingeben, Verknüpfungen, Maschensätze, dann der komplette Lösungsweg mit allen Strömen. Ein Beispiel aus dem Heft ist eingebaut.
@@ -91,7 +98,7 @@ Zum Üben: Parabel hat einen Lern-Modus mit Tipps, Training mit Zeitlimit und Sp
 | MENU | ins Casio-Hauptmenü. Beim Zurückkommen ist alles noch da |
 | SHIFT + AC/ON | Rechner ausschalten. Nach 5 Minuten ohne Tastendruck schaltet er sich selbst ab |
 
-Quadfkt, Messab, ET LF1 und ET LF5 merken sich die letzten Eingaben und das **letzte Ergebnis**, auch nach dem Ausschalten oder einem Wechsel in eine andere App. Das Ergebnis steht im Hauptmenü unter „Letztes Ergebnis anzeigen“.
+Quadfkt, ET LF1, ET LF2 und ET LF5 merken sich die letzten Eingaben und das **letzte Ergebnis**, auch nach dem Ausschalten oder einem Wechsel in eine andere App. Das Ergebnis steht im Hauptmenü unter „Letztes Ergebnis anzeigen“.
 
 ## ❓ Probleme
 
@@ -112,8 +119,8 @@ Die Add-ins sind in C geschrieben, mit dem [fxSDK](https://git.planet-casio.com/
 
 | Ordner | Inhalt |
 |---|---|
-| `src/` | Quadfkt (Rechenkern `core.c`, wird auch von Messab und ET LF1 genutzt) |
-| `etlf1/`, `etlf5/`, `messab/`, `masche/`, `parabel/`, `mythos/` | die anderen Add-ins |
+| `src/` | Quadfkt (Rechenkern `core.c`, wird auch von ET LF1, ET LF2 und ET LF5 genutzt) |
+| `etlf1/`, `etlf5/`, `messab/` (= ET LF2), `masche/`, `parabel/`, `mythos/` | die anderen Add-ins |
 | `common/` | gemeinsame Teile: Tasten, Ausschalten, Speichern, Bruch-Darstellung |
 | `classpad/` | ClassPad-Versionen und das Werkzeug zum Erzeugen der `.xcp`-Dateien |
 | `tests/` | Ersatz-Header für Syntax-Tests ohne Rechner |

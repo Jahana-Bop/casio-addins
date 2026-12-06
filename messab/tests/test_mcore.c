@@ -75,7 +75,11 @@ int main(void)
     /* t-Tabelle */
     int tab;
     near("t n=2 99.73", t_wert(2, VN_9973, &tab), 235.8, 1e-9); if (!tab) { printf("!!! n=2 nicht aus Tabelle\n"); fails++; }
-    near("t n=8 95", t_wert(8, VN_95, &tab), 2.37625, 1e-4); if (tab) { printf("!!! n=8 sollte interpoliert sein\n"); fails++; }
+    near("t n=8 95", t_wert(8, VN_95, &tab), 2.37, 1e-9); if (!tab) { printf("!!! n=8 steht jetzt in der Tabelle\n"); fails++; }
+    near("t n=18 95", t_wert(18, VN_95, &tab), 2.11, 1e-9); if (!tab) { printf("!!! n=18 aus Tabelle 2\n"); fails++; }
+    near("t n=18 98", t_wert(18, VN_98, &tab), 2.57, 1e-9);
+    near("t n=18 68", t_wert(18, VN_683, &tab), 1.03413, 1e-4); if (tab) { printf("!!! n=18 68 %% interpoliert\n"); fails++; }
+    near("t n=200 99.5", t_wert(200, VN_995, &tab), 2.84, 1e-9);
     near("t n=1000 95", t_wert(1000, VN_95, &tab), 1.9625, 1e-3);
     for (int n = 2; n <= 200; n++) for (int vn = 0; vn < VN_ANZAHL; vn++) {
         double a = t_wert(n, vn, &tab), b = t_wert(n + 1, vn, &tab);
@@ -167,10 +171,39 @@ int main(void)
         if (O.n < 8) { printf("!!! Theorie Seite %d zu kurz\n", i); fails++; }
         for (int j = 0; j < O.n; j++) if (strlen(O.l[j].t) >= LINELEN - 1) { printf("!!! Theorie %d Zeile zu lang: %s\n", i, O.l[j].t); fails++; }
     }
-    RUN("Theorie t-Tabelle", mt_theorie(&O, 5)); expect("235.8"); expect("inf");
+    RUN("Theorie t-Tabelle", mt_theorie(&O, 5)); expect("235.8"); expect(">200"); expect("n    90%   95%   98%   99%");
     RUN("Anzeige 3 1/2", mt_anzeige(&O, 3, 1)); expect("groesste Anzeige: 1999");
     RUN("Anzeige 3 3/4", mt_anzeige(&O, 3, 2)); expect("groesste Anzeige: 3999");
     RUN("Formeln", mt_formeln(&O)); expect("u = t/sqrt(n) * s");
+
+    /* ---------- LF2: Uebung Histogramm Zylinderdurchmesser ---------- */
+    { double z[18] = { 10.01, 10.26, 10.27, 9.93, 9.86, 9.80, 9.96, 10.11, 9.87, 10.05, 10.08, 10.18, 9.75, 10.00, 10.31, 10.16, 10.14, 9.89 };
+      double gr[6] = { 9.60, 9.80, 9.95, 10.05, 10.20, 10.40 };
+      static hist_t Z;
+      RUN("Zylinder a, b", mt_klassen_werte(&O, z, 18, 5, gr, 2, &Z));
+      if (Z.k != 5 || Z.cnt[0] != 1 || Z.cnt[1] != 5 || Z.cnt[2] != 4 || Z.cnt[3] != 5 || Z.cnt[4] != 3) { printf("!!! Zylinder-Klassen falsch\n"); fails++; }
+      expect("= 0.27778"); expect("= 1.8519"); expect("= 2.2222"); expect("= 0.83333"); expect("= 10.035"); expect("= 0.16642");
+      RUN("Zylinder P 9.8-10.2", mt_hist_p(&O, &Z, 9.8, 10.2)); expect("= 77.778 %");
+      RUN("Zylinder P 9.6-9.8", mt_hist_p(&O, &Z, 9.6, 9.8)); expect("= 5.5556 %");
+      RUN("Zylinder c1", mt_vertrauen(&O, 10.035, 0.166424, 18, VN_683)); expect("u = 0.040565");
+      RUN("Zylinder c2", mt_vertrauen(&O, 10.035, 0.166424, 18, VN_95)); expect("u = 0.082768"); expect("alpha = 5 %"); }
+    /* ---------- LF2: Uebung systematische Messabweichungen ---------- */
+    RUN("Syst 1 Laborkabel", mt_leitung(&O, 3.378, 0.1, 2, 0.5, 0.0175, 2)); expect("= 33.78 Ohm"); expect("R_L = 0.0175*4/0.5 = 0.14 Ohm");
+    expect("= 33.64 Ohm"); expect("0.41617 %");
+    RUN("Syst 2 stromrichtig", mt_schaltung(&O, 0, 1.25, 0.2, 0.5, 150)); expect("= 6.25 Ohm"); expect("= 5.75 Ohm"); expect("= 0.23 W");
+    expect("8.6957 %"); expect("GROSSE");
+    RUN("Syst 2 spannungsrichtig", mt_schaltung(&O, 1, 1.25, 0.2, 0.5, 150)); expect("KLEINE");
+    RUN("Syst 3 Massband", mt_laenge(&O, 15, 16e-6, 40, 20)); expect("= 15.005"); expect("= 14.995"); expect("-0.0047985"); expect("-0.03199");
+    RUN("Syst 4 Thermoelement", mt_kalib(&O, 0, -0.8, 100, 98.2, 52)); expect("= 0.99"); expect("= -0.8"); expect("= 53.333");
+    /* ---------- LF2: Zentraler Grenzwertsatz, totales Differential ---------- */
+    { static hist_t W;
+      RUN("Wuerfel 2", mt_wuerfel(&O, 2, &W)); expect("16.667 %"); expect("mu = 3.5*n = 7"); expect("= 2.4152");
+      if (W.k != 11 || W.cnt[5] != 6) { printf("!!! Wuerfel-Histogramm\n"); fails++; }
+      RUN("Wuerfel 6", mt_wuerfel(&O, 6, &W)); expect("6^6 = 46656"); if (W.k != 31) { printf("!!! 6 Wuerfel: 31 Klassen\n"); fails++; } }
+    { double g[2] = { 0.25, 0.1 }, d[2] = { 10, 5 };
+      RUN("Totales Differential", mt_totdiff(&O, 2, g, d)); expect("dz = 3"); }
+    { double x[4] = { 1, 2, 0, 0 }, d[4] = { 0.1, 0.1, 0, 0 };
+      RUN("Partielle Ableitung x^2*y", mt_formel(&O, "x1^2*x2", x, d)); expect("df/dx1 = 4"); expect("df/dx2 = 1"); }
 
     printf("\n%d Fehler\n", fails);
     return fails != 0;

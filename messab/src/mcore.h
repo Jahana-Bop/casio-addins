@@ -8,8 +8,8 @@
 #include "core.h"
 
 #define MAXWERTE 40
-#define MAXKLASSEN 12
-#define THEORIE_SEITEN 8
+#define MAXKLASSEN 32           /* auch fuer die Wuerfelsummen (bis 31 Werte) */
+#define THEORIE_SEITEN 11
 
 /* Daten fuer die Histogramm-Grafik */
 typedef struct {
@@ -25,8 +25,8 @@ typedef struct {
 enum { OP_SUMME = 0, OP_DIFF, OP_PROD, OP_QUOT, OP_POT, OP_SIN, OP_COS, OP_ANZAHL };
 extern const char *OP_NAME[OP_ANZAHL];
 
-/* Vertrauensniveaus der t-Tabelle (Folie 22) */
-enum { VN_683 = 0, VN_95, VN_99, VN_9973, VN_ANZAHL };
+/* Vertrauensniveaus der t-Tabelle (Blatt "Ausgewaehlte Werte fuer t") */
+enum { VN_683 = 0, VN_90, VN_95, VN_98, VN_99, VN_995, VN_9973, VN_ANZAHL };
 extern const char *VN_NAME[VN_ANZAHL];
 
 /* Zahl mit 5 gueltigen Stellen. mode wie fmtnum: 0 normal, 1 negativ in Klammern, 2 mit Vorzeichen */
@@ -49,6 +49,20 @@ int mt_normal_p(out_t *o, double mu, double sig, double a, double b);
 int mt_normal_bereich(out_t *o, double mu, double sig, double p);
 int mt_grenze(out_t *o, double xm, double gu, double go);
 int mt_formel(out_t *o, const char *f, const double *x, const double *d);
+/* Histogramm aus Messwerten mit eigenen Grenzen gr[0..k] (k Klassen).
+ * regel: 0 = [a,b) links geschlossen, 1 = (a,b] rechts geschlossen, 2 = zur Mitte hin geschlossen */
+int mt_klassen_werte(out_t *o, const double *v, int n, int k, const double *gr, int regel, hist_t *h);
+/* Wahrscheinlichkeit P(a..b) aus der relativen Haeufigkeitsdichte eines Histogramms */
+int mt_hist_p(out_t *o, const hist_t *h, double a, double b);
+/* Zentraler Grenzwertsatz: Augensumme von n Wuerfeln (1..6) */
+int mt_wuerfel(out_t *o, int n, hist_t *h);
+/* Systematische Messabweichungen (Uebung) */
+int mt_leitung(out_t *o, double U, double I, double l, double A, double rho, double anzahl);
+int mt_schaltung(out_t *o, int spannungsrichtig, double U, double I, double RA, double RV);
+int mt_laenge(out_t *o, double L0, double alpha, double T, double T0);
+int mt_kalib(out_t *o, double r1, double m1, double r2, double m2, double xm);
+/* Totales Differential aus bekannten Steigungen: dz = Summe g_i * dx_i */
+int mt_totdiff(out_t *o, int n, const double *g, const double *d);
 extern const char *THEORIE_NAME[THEORIE_SEITEN];
 void mt_theorie(out_t *o, int seite);
 

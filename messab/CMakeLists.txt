@@ -14,6 +14,6 @@ target_include_directories(messab PRIVATE src ../src ../common)
 target_link_libraries(messab Gint::Gint)
 
 if("${FXSDK_PLATFORM_LONG}" STREQUAL fxCG50)
-  generate_g3a(TARGET messab OUTPUT "MESSAB.g3a"
-    NAME "Messab" ICONS assets-cg/icon-uns.png assets-cg/icon-sel.png)
+  generate_g3a(TARGET messab OUTPUT "ETLF2.g3a"
+    NAME "ET LF2" ICONS assets-cg/icon-uns.png assets-cg/icon-sel.png)
 endif()

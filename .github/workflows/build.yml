@@ -115,14 +115,14 @@ jobs:
         working-directory: mythos
         run: fxsdk build-cg
 
-      # ---------- MESSAB (Messabweichung und Messunsicherheit) ----------
-      - name: MESSAB Rechenkern testen
+      # ---------- ETLF2, Ordner messab (Messabweichung und Messunsicherheit, LF2) ----------
+      - name: ETLF2 (messab) Rechenkern testen
         id: t_messab
         continue-on-error: true
         working-directory: messab
-        run: make -f Makefile.tests || { echo "::error title=MESSAB-Test fehlgeschlagen::siehe Protokoll"; exit 1; }
+        run: make -f Makefile.tests || { echo "::error title=ETLF2-Test fehlgeschlagen::siehe Protokoll"; exit 1; }
 
-      - name: MESSAB bauen
+      - name: ETLF2 (messab) bauen
         working-directory: messab
         run: fxsdk build-cg
 
@@ -153,7 +153,7 @@ jobs:
         if: always()
         run: |
           mkdir -p ergebnis
-          cp -v QUADFKT.g3a masche/MASCHE.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a messab/MESSAB.g3a etlf1/ETLF1.g3a etlf5/ETLF5.g3a ergebnis/ 2>&1 || true
+          cp -v QUADFKT.g3a masche/MASCHE.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a messab/ETLF2.g3a etlf1/ETLF1.g3a etlf5/ETLF5.g3a ergebnis/ 2>&1 || true
 
       - name: Ergebnis bereitstellen
         if: always()
