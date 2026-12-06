@@ -70,8 +70,15 @@ int main(void)
 
     /* Teiler */
     RUN("Spannungsteiler", et_spannungsteiler(&O, 10, 1000, 1000, 1000)); expect("U2 = 5 V"); expect("U2L = 3.3333 V");
-    RUN("Poti", et_poti(&O, 10, 1000, 1000, 0.5)); expect("U2' = 4 V"); expect("dU/U2 = (U2-U2')/U2 = 20 %");
-    RUN("Poti 2k", et_poti(&O, 10, 1000, 2000, 0.3)); expect("956.94 mV"); expect("4.3062 %"); expect("4.4444 V");
+    /* Mitschrift: Belasteter Teiler 10 V, 10/40 Ohm, RL 152 Ohm -> 7.6 V, -0.4 V, -5 % */
+    RUN("Teiler Mitschrift", et_spannungsteiler(&O, 10, 10, 40, 152)); expect("U2L = 7.6 V"); expect("IkErs = U/R1 = 1 A");
+    expect("= 8 Ohm"); expect("U2L = UQErs*RL/(RiErs + RL) = 8 V*152 Ohm/160 Ohm = 7.6 V"); expect("dU = U2L - U2 = -400 mV"); expect("= -5 %");
+    /* Mitschrift Poti: R = 1k, U = 10 V */
+    RUN("Poti", et_poti(&O, 10, 1000, 1000, 0.5, 0, 0)); expect("= 4 V"); expect("dU/U2 = -1 V/5 V = -20 %"); expect("RiErs = 250 Ohm");
+    RUN("Poti 2k", et_poti(&O, 10, 1000, 2000, 0.3, 0, 0)); expect("956.94 mV"); expect("-4.3062 %"); expect("4.4444 V"); expect("= 2.7149 V");
+    RUN("Poti 4k", et_poti(&O, 10, 1000, 4000, 0.1, 0, 0)); expect("1.9231 V");
+    RUN("Poti RL fuer 50 %", et_poti(&O, 10, 1000, 1000, 0.5, 50, 0)); expect("RL >= 250 Ohm*0.5/0.5 = 250 Ohm");
+    RUN("Poti k fuer 5 V", et_poti(&O, 10, 1000, 1000, 0.5, 0, 5)); expect("p = 1   q = -1"); expect("k = 0.61803"); expect("Probe: U2' = 5 V");
     if (GRAF.art != 2 || GRAF.np != 51) { printf("!!! Poti-Grafik\n"); fails++; }
     RUN("Stromteiler", et_stromteiler(&O, 0.1, 30, 60)); expect("I1 = 66.667 mA"); expect("I2 = 33.333 mA");
 
@@ -81,8 +88,9 @@ int main(void)
     { double uq[2] = { 4.5, 4.2 }, ri[2] = { 2, 3 };
       RUN("Quellen 2 Reihe", et_quellen_reihe(&O, 2, uq, ri)); expect("= 8.7 V"); expect("= 5 Ohm"); expect("IkErs = UQErs/RiErs = 1.74 A");
       RUN("Quellen 2 Parallel", et_quellen_parallel(&O, 2, uq, ri)); expect("IkErs = 3.65 A"); expect("RiErs = 1/GiErs = 1.2 Ohm");
-      expect("UQErs = IkErs*RiErs = 4.38 V"); expect("Ia = 60 mA"); }
+      expect("UQErs = IkErs*RiErs = 4.38 V"); expect("= 60 mA"); expect("U0 = UQ1 - Ia*Ri1 = 4.38 V"); }
     RUN("Quellen 3", et_quelle_zwei(&O, 10.8, 0.1, 7.2, 0.4)); expect("Ri = 12 Ohm"); expect("= 12 V"); expect("Ik = UQ/Ri = 1 A");
+    expect("RL1 = U1/I1 = 108 Ohm   RL2 = 18 Ohm"); expect("UQ = U1*(RL1 + Ri)/RL1 = 12 V");
     RUN("Quellen 4", et_akkus(&O, 12, 2, 48, 30)); expect("-> 4 Akkus"); expect("-> 5 Straenge"); expect("n*m = 20"); expect("RiErs = Ri_Strang/m = 1.6 Ohm");
 
     /* UebLeistung */
@@ -90,7 +98,7 @@ int main(void)
       RUN("Leistung 1a", et_leistung(&O, 230, 1.4, 1, rl)); expect("= 4.4747 A"); expect("U = I*RL = 223.74 V"); expect("eta = 97.276 %");
       RUN("Leistung 1b", et_leistung(&O, 230, 1.4, 2, rl)); expect("= 11.414 A"); expect("RL1: I = U/RL = 4.2804 A"); expect("RL2: I = U/RL = 7.134 A"); }
     RUN("Leistung 3", et_anpassung(&O, 10, 50, 0.25)); expect("Pmax = 500 mW"); expect("RL1 = -p/2 - sqrt(D) = 8.5786 Ohm"); expect("= 291.42 Ohm");
-    expect("RL=500 Ohm");
+    expect("RL=500 Ohm"); expect("y = 500 mW/250 mW = 2"); expect("RL = x*Ri = 291.42 Ohm / 8.5786 Ohm");
     RUN("Quellen 9", et_lampen(&O, 12, 3, 4, 12, 11.92)); expect("R = UN^2/PN = 48 Ohm"); expect("= 12 Ohm"); expect("= 80.537 mOhm"); expect("eta = U/UQ = 99.333 %");
     RUN("Quellen 9 Umin", et_umin(&O, 12, 0.08 / (11.92 / 12), 11.2, 12)); expect("= 9.9333 A"); expect("P_ges = Umin*Imax = 111.25 W");
     expect("zusaetzlich erlaubt: P = 100.8 W");
@@ -100,6 +108,7 @@ int main(void)
     /* HA Bruecke */
     RUN("Bruecke 1", et_bruecke(&O, 60, 36, 24, 12, 48, 16)); expect("phi_oben - phi_unten = -24 V"); expect("RiErs = 14.4 Ohm + 9.6 Ohm = 24 Ohm");
     expect("I5 = -24 V / 40 Ohm = -600 mA"); expect("von UNTEN");
+    expect("Iges = 60 V/(9 Ohm + 16 Ohm) = 2.4 A"); expect("IkErs = -1 A"); expect("RiErs = UQErs/IkErs = 24 Ohm");
     RUN("Bruecke 2", et_bruecke_r4(&O, 12, 80, 20, 40, 20, -0.08)); expect("R4 = 60 Ohm"); expect("= -80 mA");
 
     /* Transistor */
@@ -217,7 +226,25 @@ int main(void)
             }
         }
     }
-    RUN("Formeln", et_formeln(&O)); expect("Abgleich");
+    /* ---------- Kondensatoren (Mitschrift) ---------- */
+    { double v; int g;
+      if (e_wert("680p", &v, &g) || fabs(v - 680e-12) > 1e-20) { printf("!!! 680p\n"); fails++; }
+      if (e_wert("2.2n", &v, &g) || fabs(v - 2.2e-9) > 1e-20) { printf("!!! 2.2n\n"); fails++; }
+      char b[32]; efmt(680e-12, "F", b); if (strcmp(b, "680 pF")) { printf("!!! efmt %s\n", b); fails++; } }
+    { double C[6] = { 680e-12, 470e-12, 100e-12, 1e-9, 2.2e-9, 820e-12 };
+      RUN("Kondensatoren Netz", et_kondensator(&O, "((C1+C2)||C3||C4+C5)||C6", C, 6, 1, 100));
+      expect("C12 = C1*C2/(C1+C2)"); expect("= 277.91 pF"); expect("C_ges = 1.6673 nF"); expect("Q_ges = C_ges*U = 1.6673 nF*100 V = 166.73 nC");
+      expect("C6: U = 100 V  Q = 82 nC"); }
+    { double C[3] = { 1e-6, 2e-6, 3e-6 };
+      RUN("Kondensatoren Reihe", et_kondensator(&O, "C1+C2+C3", C, 3, 1, 11));
+      expect("C_ges = 545.45 nF"); expect("C1: U = 6 V  Q = 6 uC"); expect("C3: U = 2 V"); }
+    RUN("Doppelleitung", et_kap_bauform(&O, 1, 1, 1.2e-3, 0.8e-3, 3.2)); expect("C = 92.48");
+    RUN("Koax", et_kap_bauform(&O, 2, 1, 5.23e-3, 0.9e-3, 2.3)); expect("C = 72.7");
+    RUN("Platte", et_kap_bauform(&O, 0, 100, 1e-3, 0, 1)); expect("C = 88.542 pF");
+    /* R-Modus muss nach C-Rechnung wieder normal sein */
+    { double r[3] = { 30, 20, 60 };
+      RUN("Wieder R", et_schaltung(&O, "R1||R2+R3", r, 3, 0, 0)); expect("R_ges = 72 Ohm"); }
+    RUN("Formeln", et_formeln(&O)); expect("Abgleich"); expect("Koax");
     printf("\n%d Fehler\n", fails);
     return fails != 0;
 }

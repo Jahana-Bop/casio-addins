@@ -36,7 +36,8 @@ int et_parallel(out_t *o, int n, const double *w, const int *istG);
 /* Spannungsteiler: RL <= 0 = unbelastet */
 int et_spannungsteiler(out_t *o, double U, double R1, double R2, double RL);
 /* Poti mit Gesamtwiderstand R, Schleiferstellung k (0..1), Last RL; Tabelle k = 0..1 + Grafik */
-int et_poti(out_t *o, double U, double R, double RL, double k);
+/* abw = zulaessige Abweichung in % (0 = ohne) -> RL; u2soll = gewuenschtes U2' (0 = ohne) -> k */
+int et_poti(out_t *o, double U, double R, double RL, double k, double abw, double u2soll);
 /* Stromteiler mit zwei Zweigen (Ringregel) */
 int et_stromteiler(out_t *o, double I, double R1, double R2);
 /* Quellen */
@@ -72,6 +73,13 @@ int et_schaltung(out_t *o, const char *f, const double *R, int nR, int art, doub
  * Ri-Formel fri (Quelle kurzgeschlossen), Verbraucher RL */
 int et_zweipol_formel(out_t *o, const double *R, int nR, const char *fl, double U, int rp, int rm,
                       const char *fri, double RL, double Psoll);
+/* Formel-Modus: 0 = Widerstaende R1.., 1 = Kondensatoren C1.. (fuer f_pruefe) */
+void f_modus(int kap);
+/* Kondensatoren als Formel (C1||C2+C3): art 0 = nur C_ges, 1 = U gegeben, 2 = Ladung Q gegeben */
+int et_kondensator(out_t *o, const char *f, const double *C, int nC, int art, double wert);
+/* Bauformen: art 0 = Platte (a = A in cm^2, b = d in m), 1 = Doppelleitung (l, a, d in m),
+ * 2 = Koax (l, D, d in m); er = epsilon r */
+int et_kap_bauform(out_t *o, int art, double a, double b, double c, double er);
 /* Naeherungsbruch p/q fuer ein Verhaeltnis (q <= 2000). Rueckgabe 0 = gefunden */
 int e_bruch(double v, long *p, long *q);
 

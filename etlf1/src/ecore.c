@@ -74,12 +74,15 @@ int e_wert(const char *s, double *v, int *istG)
     if (l > 0 && s[l - 1] == 'S') { g = 1; l--; }
     for (size_t i = 0; i < l && p < sizeof(t) - 5; i++) {
         const char *r = NULL;
-        switch (s[i]) {
+        /* Vorsatz nur direkt hinter einer Zahl (sonst z.B. "sin" oder "pi" nicht zerstoeren) */
+        char vor = i ? s[i - 1] : 0;
+        if ((vor >= '0' && vor <= '9') || vor == '.' || vor == ')') switch (s[i]) {
         case 'k': r = "E3"; break;
         case 'M': r = "E6"; break;
         case 'm': r = "E-3"; break;
         case 'u': r = "E-6"; break;
         case 'n': r = "E-9"; break;
+        case 'p': r = "E-12"; break;
         case 'G': r = "E9"; break;
         }
         if (r) { strcpy(t + p, r); p += strlen(r); }
@@ -92,13 +95,13 @@ int e_wert(const char *s, double *v, int *istG)
 
 void efmt(double v, const char *einheit, char *buf)
 {
-    static const double F[7] = { 1e9, 1e6, 1e3, 1, 1e-3, 1e-6, 1e-9 };
-    static const char *P[7] = { "G", "M", "k", "", "m", "u", "n" };
+    static const double F[8] = { 1e9, 1e6, 1e3, 1, 1e-3, 1e-6, 1e-9, 1e-12 };
+    static const char *P[8] = { "G", "M", "k", "", "m", "u", "n", "p" };
     char t[40];
     double a = eabs(v);
     int i = 3;
-    if (a >= 1e-12) {
-        for (i = 0; i < 6; i++) if (a >= F[i] * 0.999995) break;
+    if (a >= 1e-13) {   /* kleiner = Rundungsrest, als 0 zeigen */
+        for (i = 0; i < 7; i++) if (a >= F[i] * 0.999995) break;
     } else v = 0;
     if (!einheit || !einheit[0]) { gfmt(v, buf, 0); return; }
     gfmt(v / F[i], t, 0);
@@ -225,8 +228,20 @@ int et_spannungsteiler(out_t *o, double U, double R1, double R2, double RL)
         sb0(); sa("U2L = "); sv(U2L, "V"); emit(o, L_RESULT);
         double I = U / (R1 + R2L);
         sb0(); sa("I = "); sv(I, "A"); sa("  IL = "); sv(U2L / RL, "A"); sa("  I2 = "); sv(R2 > 0 ? U2L / R2 : 0, "A"); emit(o, L_TEXT);
-        sb0(); sa("Spannungseinbruch dU = U2 - U2L = "); sv(U2 - U2L, "V"); emit(o, L_TEXT);
-        if (U2 != 0) { sb0(); sa("dU/U2 = "); proz((U2 - U2L) / U2); emit(o, L_TEXT); }
+        put(o, L_HEAD, "2. Weg: Ersatzspannungsquelle");
+        put(o, L_INFO, "Teiler ohne RL als Quelle sehen:");
+        sb0(); sa("UQErs = U*"); fa(); sa("R2"); fm(); sa("R1 + R2"); fz(); sa(" = "); sv(U2, "V"); emit(o, L_TEXT);
+        if (R1 > 0) { sb0(); sa("IkErs = "); fa(); sa("U"); fm(); sa("R1"); fz(); sa(" = "); sv(U / R1, "A"); emit(o, L_TEXT); }
+        double Rie = par(R1, R2);
+        sb0(); sa("RiErs = R1||R2 = "); fa(); sa("R1*R2"); fm(); sa("R1 + R2"); fz(); sa(" = "); sv(Rie, "Ohm"); emit(o, L_TEXT);
+        sb0(); sa("U2L = UQErs*"); fa(); sa("RL"); fm(); sa("RiErs + RL"); fz(); sa(" = "); sv(U2, "V"); sa("*");
+        fa(); sv(RL, "Ohm"); fm(); sv(Rie + RL, "Ohm"); fz(); sa(" = "); sv(U2 * RL / (Rie + RL), "V"); emit(o, L_RESULT);
+        put(o, L_HEAD, "Abweichung vom unbelasteten Teiler");
+        sb0(); sa("absolut: dU = U2L - U2 = "); sv(U2L - U2, "V"); emit(o, L_TEXT);
+        if (U2 != 0) {
+            sb0(); sa("relativ: "); fa(); sa("dU"); fm(); sa("U2"); fz(); sa(" = "); fa(); sv(U2L - U2, "V"); fm(); sv(U2, "V"); fz();
+            sa(" = "); proz((U2L - U2) / U2); emit(o, L_RESULT);
+        }
         put(o, L_INFO, "Belastet ist U2L immer kleiner als U2.");
         sb0(); sa("Richtwert RL > 10*R2 = "); sv(10 * R2, "Ohm"); sa(RL > 10 * R2 ? ": erfuellt" : ": NICHT erfuellt"); emit(o, L_INFO);
     }
@@ -241,43 +256,96 @@ static double poti_u(double U, double R, double RL, double k)
     return U * R2L / (R1 + R2L);
 }
 
-int et_poti(out_t *o, double U, double R, double RL, double k)
+/* RL so, dass die Abweichung hoechstens a (0..1) ist: a = Ri/(RL + Ri) -> RL = Ri*(1 - a)/a */
+static double poti_rl(double R, double k, double a) { return R * (k - k * k) * (1 - a) / a; }
+
+int et_poti(out_t *o, double U, double R, double RL, double k, double abw, double u2soll)
 {
     if (R <= 0 || k < 0 || k > 1) { put(o, L_RESULT, "R > 0 und k zwischen 0 und 1."); return 1; }
     put(o, L_HEAD, "Einstellbarer Spannungsteiler");
-    put(o, L_INFO, "k = Schleiferstellung: R2 = k*R, R1 = (1-k)*R");
-    double R2 = k * R, R1 = R - R2;
-    sb0(); sa("R1 = "); sv(R1, "Ohm"); sa("   R2 = "); sv(R2, "Ohm"); emit(o, L_TEXT);
-    sb0(); sa("unbelastet: U2 = k*U = "); sv(k * U, "V"); emit(o, L_RESULT);
+    put(o, L_INFO, "Schleiferkoeffizient k = R2/R (0...1)");
+    double R2 = k * R, R1 = R - R2, Ri = R * (k - k * k), U2 = k * U;
+    sb0(); sa("R2 = k*R = "); sv(R2, "Ohm"); sa("   R1 = "); sv(R1, "Ohm"); emit(o, L_TEXT);
+    sb0(); sa("unbelastet: U2 = k*U = "); sv(U2, "V"); emit(o, L_RESULT);
+    put(o, L_HEAD, "Ersatzquelle des Potis");
+    put(o, L_FORMULA, "RiErs = R1||R2 = " FR_AUF "R1*R2" FR_STRICH "R" FR_ZU " = (R - k*R)*k = R*(k - k^2)");
+    sb0(); sa("UQErs = k*U = "); sv(U2, "V"); sa("   RiErs = "); sv(Ri, "Ohm"); emit(o, L_RESULT);
+    sb0(); sa("RiErs ist bei k = 0.5 am groessten: R/4 = "); sv(R / 4, "Ohm"); emit(o, L_INFO);
     double u = poti_u(U, R, RL, k);
     if (RL > 0) {
-        put(o, L_INFO, "belastet: U2' = U*(R2||RL)/((R2||RL)+R1)");
-        sb0(); sa("R2||RL = "); sv(par(R2, RL), "Ohm"); emit(o, L_TEXT);
-        sb0(); sa("U2' = "); sv(u, "V"); emit(o, L_RESULT);
-        if (k > 0) { sb0(); sa("dU/U2 = (U2-U2')/U2 = "); proz((k * U - u) / (k * U)); emit(o, L_TEXT); }
+        put(o, L_HEAD, "Belastet mit RL");
+        put(o, L_FORMULA, "U2' = k*U*" FR_AUF "RL" FR_STRICH "RL + R*(k - k^2)" FR_ZU);
+        sb0(); sa("U2' = "); sv(U2, "V"); sa("*"); fa(); sv(RL, "Ohm"); fm(); sv(RL, "Ohm"); sa(" + "); sv(Ri, "Ohm"); fz();
+        sa(" = "); sv(u, "V"); emit(o, L_RESULT);
+        if (k > 0) {
+            sb0(); sa("dU = U2' - U2 = "); sv(u - U2, "V"); emit(o, L_TEXT);
+            sb0(); fa(); sa("dU"); fm(); sa("U2"); fz(); sa(" = "); fa(); sv(u - U2, "V"); fm(); sv(U2, "V"); fz(); sa(" = "); proz((u - U2) / U2); emit(o, L_RESULT);
+        }
+        sb0(); sa("Richtwert RL > 10*R = "); sv(10 * R, "Ohm"); sa(RL > 10 * R ? ": erfuellt" : ": NICHT erfuellt"); emit(o, L_INFO);
     }
-    put(o, L_HEAD, "Tabelle (wie Poti-Blatt)");
-    put(o, L_FORMULA, "k      U2'         dU/U2");
+    put(o, L_HEAD, "Tabelle (Fallunterscheidung)");
+    put(o, L_FORMULA, RL > 0 ? "k     U2=k*U    U2'        dU/U2" : "k     U2 = k*U    RiErs");
     for (int i = 0; i <= 10; i++) {
         double kk = i / 10.0, uu = poti_u(U, R, RL, kk);
         char t[24];
-        sb0(); gfmt(kk, t, 0); sa(t); while (strlen(SB) < 7) sa(" ");
-        sv(uu, "V"); while (strlen(SB) < 19) sa(" ");
-        if (i > 0) proz((kk * U - uu) / (kk * U)); else sa("0 %");
+        sb0(); gfmt(kk, t, 0); sa(t); while (strlen(SB) < 6) sa(" ");
+        sv(kk * U, "V"); while (strlen(SB) < 16) sa(" ");
+        if (RL > 0) {
+            sv(uu, "V"); while (strlen(SB) < 27) sa(" ");
+            if (i > 0) proz((uu - kk * U) / (kk * U)); else sa("0 %");
+        } else sv(R * (kk - kk * kk), "Ohm");
         emit(o, L_TEXT);
     }
-    put(o, L_INFO, "Groesster Einbruch bei k = 0.5.");
-    put(o, L_INFO, "F1: Kennlinie U2'(k) als Grafik");
-    graf_neu(2, "Poti: U2 ueber k", "k", "U in V", 2);
+    put(o, L_INFO, "Groesste Abweichung bei k = 0.5.");
+    if (abw != 0) {
+        double a = eabs(abw) / 100;
+        put(o, L_HEAD, "RL fuer zulaessige Abweichung");
+        put(o, L_FORMULA, FR_AUF "dU" FR_STRICH "U2" FR_ZU " = -" FR_AUF "RiErs" FR_STRICH "RL + RiErs" FR_ZU "  ->  RL = RiErs*" FR_AUF "1 - a" FR_STRICH "a" FR_ZU);
+        if (a <= 0 || a >= 1) put(o, L_RESULT, "Abweichung zwischen 0 und 100 % eingeben.");
+        else {
+            sb0(); sa("a = "); sn(a); sa("  (Abweichung "); sn(-a * 100); sa(" %)"); emit(o, L_TEXT);
+            sb0(); sa("schlimmster Fall k = 0.5: RiErs = R/4 = "); sv(R / 4, "Ohm"); emit(o, L_TEXT);
+            sb0(); sa("RL >= "); sv(R / 4, "Ohm"); sa("*"); fa(); sn(1 - a); fm(); sn(a); fz(); sa(" = "); sv(poti_rl(R, 0.5, a), "Ohm"); emit(o, L_RESULT);
+            if (k > 0 && k < 1 && eabs(k - 0.5) > 1e-9) {
+                sb0(); sa("nur bei k = "); sn(k); sa(": RL >= "); sv(poti_rl(R, k, a), "Ohm"); emit(o, L_TEXT);
+            }
+        }
+    }
+    if (u2soll > 0) {
+        put(o, L_HEAD, "k fuer gewuenschtes U2'");
+        if (RL <= 0) {
+            sb0(); sa("ohne Last: k = U2/U = "); sn(u2soll / U); emit(o, L_RESULT);
+        } else if (u2soll > U) put(o, L_RESULT, "U2' kann nicht groesser als U sein.");
+        else {
+            put(o, L_FORMULA, "U2'*(RL + R*k - R*k^2) = k*U*RL");
+            put(o, L_FORMULA, "k^2 + " FR_AUF "U*RL - U2'*R" FR_STRICH "U2'*R" FR_ZU "*k - " FR_AUF "RL" FR_STRICH "R" FR_ZU " = 0");
+            double pp = (U * RL - u2soll * R) / (u2soll * R), qq = -RL / R, D = pp * pp / 4 - qq;
+            sb0(); sa("p = "); sn(pp); sa("   q = "); sn(qq); emit(o, L_TEXT);
+            double w = m_sqrt(D), k1 = -pp / 2 + w, k2 = -pp / 2 - w;
+            sb0(); sa("k = -"); fa(); sa("p"); fm(); sa("2"); fz(); sa(" +- sqrt("); fa(); sa("p^2"); fm(); sa("4"); fz(); sa(" - q)"); emit(o, L_FORMULA);
+            sb0(); sa("k1 = "); sn(k1); sa("   k2 = "); sn(k2); emit(o, L_TEXT);
+            double kk = (k1 >= 0 && k1 <= 1) ? k1 : k2;
+            if (kk < 0 || kk > 1) put(o, L_RESULT, "Keine Loesung zwischen 0 und 1.");
+            else {
+                sb0(); sa("k = "); sn(kk); sa(" = "); proz(kk); sa(" Schleiferweg"); emit(o, L_RESULT);
+                sb0(); sa("Probe: U2' = "); sv(poti_u(U, R, RL, kk), "V"); emit(o, L_TEXT);
+            }
+        }
+    }
+    put(o, L_INFO, "F1: Kennlinien U2'(k) als Grafik");
+    int dritte = RL > 0 && RL < 10 * R;
+    graf_neu(2, "Poti: U2 ueber k", "k", "U in V", dritte ? 3 : 2);
     GRAF.np = 51;
     for (int i = 0; i < GRAF.np; i++) {
         double kk = i / 50.0;
         GRAF.x[i] = kk;
         GRAF.y[0][i] = kk * U;
         GRAF.y[1][i] = poti_u(U, R, RL, kk);
+        if (dritte) GRAF.y[2][i] = poti_u(U, R, 10 * R, kk);
     }
     graf_name(0, "unbelastet");
-    graf_name(1, RL > 0 ? "belastet" : "");
+    graf_name(1, RL > 0 ? "mit RL" : "");
+    if (dritte) graf_name(2, "RL = 10*R");
     GRAF.apx = k; GRAF.apy = u;
     return 0;
 }
@@ -347,6 +415,14 @@ int et_quelle_zwei(out_t *o, double U1, double I1, double U2, double I2)
     sb0(); sa("UQ = "); sv(U1, "V"); sa(" + "); sv(I1, "A"); sa("*"); sv(Ri, "Ohm"); sa(" = "); sv(UQ, "V"); emit(o, L_RESULT);
     if (Ri > 0) { sb0(); sa("Ik = UQ/Ri = "); sv(UQ / Ri, "A"); emit(o, L_RESULT); }
     sb0(); sa("Probe: U2 = UQ - I2*Ri = "); sv(UQ - I2 * Ri, "V"); emit(o, L_TEXT);
+    if (I1 != 0 && U1 != 0) {
+        double RL1 = U1 / I1;
+        put(o, L_INFO, "alternativ ueber den Lastwiderstand:");
+        sb0(); sa("RL1 = "); fa(); sa("U1"); fm(); sa("I1"); fz(); sa(" = "); sv(RL1, "Ohm");
+        if (I2 != 0) { sa("   RL2 = "); sv(U2 / I2, "Ohm"); }
+        emit(o, L_TEXT);
+        sb0(); sa("UQ = U1*"); fa(); sa("RL1 + Ri"); fm(); sa("RL1"); fz(); sa(" = "); sv(U1 * (RL1 + Ri) / RL1, "V"); emit(o, L_TEXT);
+    }
     ersatz_ausgabe(o, UQ, Ri);
     if (Ri > 0) {
         put(o, L_INFO, "F1: U/I-Kennlinie mit beiden Messpunkten");
@@ -401,7 +477,8 @@ int et_quellen_parallel(out_t *o, int n, const double *uq, const double *ri)
         double ia = (uq[0] - uq[1]) / (ri[0] + ri[1]);
         put(o, L_HEAD, "Ausgleichsstrom im Leerlauf");
         put(o, L_INFO, "Ia = (UQ1 - UQ2)/(Ri1 + Ri2)");
-        sb0(); sa("Ia = "); sv(ia, "A"); emit(o, L_TEXT);
+        sb0(); sa("Ia = "); fa(); sv(uq[0], "V"); sa(" - "); sv(uq[1], "V"); fm(); sv(ri[0], "Ohm"); sa(" + "); sv(ri[1], "Ohm"); fz(); sa(" = "); sv(ia, "A"); emit(o, L_TEXT);
+        sb0(); sa("U0 = UQ1 - Ia*Ri1 = "); sv(uq[0] - ia * ri[0], "V"); sa(" (Probe)"); emit(o, L_TEXT);
         put(o, L_INFO, "Ungleiche Quellen belasten sich gegenseitig!");
     }
     put(o, L_INFO, "Parallel: hoeherer Strom, kleineres Ri.");
@@ -553,9 +630,18 @@ int et_anpassung(out_t *o, double UQ, double Ri, double Psoll)
             sb0(); sa("RL1 = -p/2 - sqrt(D) = "); sv(-p / 2 - r, "Ohm"); emit(o, L_RESULT);
             sb0(); sa("RL2 = -p/2 + sqrt(D) = "); sv(-p / 2 + r, "Ohm"); emit(o, L_RESULT);
             put(o, L_INFO, "zwei Loesungen: eine < Ri, eine > Ri");
+            double y = Pmax / Psoll, w2 = m_sqrt(y * y - y > 0 ? y * y - y : 0);
+            put(o, L_HEAD, "Gleicher Weg ueber P/Pmax");
+            put(o, L_FORMULA, "y = " FR_AUF "Pmax" FR_STRICH "P" FR_ZU ",  x = " FR_AUF "RL" FR_STRICH "Ri" FR_ZU " = (2y - 1) +- 2*sqrt(y^2 - y)");
+            sb0(); sa("y = "); fa(); sv(Pmax, "W"); fm(); sv(Psoll, "W"); fz(); sa(" = "); sn(y); emit(o, L_TEXT);
+            sb0(); sa("x1 = "); sn(2 * y - 1 + 2 * w2); sa("   x2 = "); sn(2 * y - 1 - 2 * w2); emit(o, L_TEXT);
+            sb0(); sa("RL = x*Ri = "); sv((2 * y - 1 + 2 * w2) * Ri, "Ohm"); sa(" / "); sv((2 * y - 1 - 2 * w2) * Ri, "Ohm"); emit(o, L_RESULT);
         }
     }
+    sb0(); sa("auch: Pmax = "); fa(); sa("UQ*Ik"); fm(); sa("4"); fz(); sa(" = "); fa(); sa("Ik^2*Ri"); fm(); sa("4"); fz(); sa(" = "); sv(Pmax, "W"); emit(o, L_TEXT);
     put(o, L_HEAD, "Arten der Anpassung");
+    put(o, L_TEXT, "Energietechnik: eta -> 1, also RL >> Ri");
+    put(o, L_TEXT, "Signaltechnik: P -> Pmax, also RL = Ri");
     put(o, L_TEXT, "RL = Ri: Leistungsanpassung (Pmax, eta 50 %)");
     put(o, L_TEXT, "RL >> Ri: Spannungsanpassung (U ~ UQ)");
     put(o, L_TEXT, "RL << Ri: Stromanpassung (I ~ Ik)");
@@ -626,6 +712,7 @@ int et_bruecke(out_t *o, double UQ, double R1, double R2, double R3, double R4, 
     put(o, L_INFO, "R1 oben links, R2 oben rechts, R3 unten");
     put(o, L_INFO, "links, R4 unten rechts, R5 quer (Mitte)");
     put(o, L_HEAD, "1. R5 entfernen: Leerlaufspannung");
+    put(o, L_FORMULA, "UQErs = U*(" FR_AUF "R2" FR_STRICH "R1 + R2" FR_ZU " - " FR_AUF "R4" FR_STRICH "R3 + R4" FR_ZU ")");
     put(o, L_INFO, "Potenziale der Mittelpunkte (Spannungsteiler):");
     double po = UQ * R2 / (R1 + R2), pu = UQ * R4 / (R3 + R4), U0 = po - pu;
     sb0(); sa("phi_oben = UQ*R2/(R1+R2) = "); sv(po, "V"); emit(o, L_TEXT);
@@ -636,6 +723,16 @@ int et_bruecke(out_t *o, double UQ, double R1, double R2, double R3, double R4, 
     double Ri = par(R1, R2) + par(R3, R4);
     sb0(); sa("RiErs = "); sv(par(R1, R2), "Ohm"); sa(" + "); sv(par(R3, R4), "Ohm"); sa(" = "); sv(Ri, "Ohm"); emit(o, L_RESULT);
     if (Ri > 0) { sb0(); sa("IkErs = UQErs/RiErs = "); sv(U0 / Ri, "A"); emit(o, L_RESULT); }
+    double r13 = par(R1, R3), r24 = par(R2, R4);
+    if (r13 + r24 > 0 && R1 + R3 > 0 && R2 + R4 > 0) {
+        put(o, L_HEAD, "Probe: Kurzschlussstrom (A-B verbunden)");
+        put(o, L_FORMULA, "Iges = " FR_AUF "U" FR_STRICH "R1||R3 + R2||R4" FR_ZU);
+        double Ig = UQ / (r13 + r24), Ik = Ig * (R3 / (R1 + R3) - R4 / (R2 + R4));
+        sb0(); sa("Iges = "); fa(); sv(UQ, "V"); fm(); sv(r13, "Ohm"); sa(" + "); sv(r24, "Ohm"); fz(); sa(" = "); sv(Ig, "A"); emit(o, L_TEXT);
+        put(o, L_FORMULA, "IkErs = Iges*(" FR_AUF "R3" FR_STRICH "R1 + R3" FR_ZU " - " FR_AUF "R4" FR_STRICH "R2 + R4" FR_ZU ")");
+        sb0(); sa("IkErs = "); sv(Ik, "A"); emit(o, L_RESULT);
+        if (Ik != 0) { sb0(); sa("RiErs = "); fa(); sa("UQErs"); fm(); sa("IkErs"); fz(); sa(" = "); sv(U0 / Ik, "Ohm"); emit(o, L_TEXT); }
+    }
     put(o, L_HEAD, "3. Grundstromkreis mit R5");
     double I5 = (Ri + R5) > 0 ? U0 / (Ri + R5) : 0;
     put(o, L_FORMULA, "I5 = " FR_AUF "UQErs" FR_STRICH "RiErs + R5" FR_ZU);
@@ -732,8 +829,21 @@ void et_formeln(out_t *o)
         { "H", "Leistung und Anpassung" },
         { "F", "Pmax = UQ^2/(4*Ri) bei RL = Ri, eta = 50 %" },
         { "F", "eta = RL/(Ri+RL)     P/Pmax = 4x/(1+x)^2, x = RL/Ri" },
+        { "F", "Pmax = UQ*Ik/4 = Ik^2*Ri/4" },
+        { "H", "Poti (Schleiferkoeffizient k = R2/R)" },
+        { "F", "RiErs = R*(k - k^2), max. R/4 bei k = 0.5" },
+        { "F", "U2' = k*U*RL/(RL + R*(k - k^2))" },
         { "H", "Bruecke" },
         { "F", "Abgleich: R1/R2 = R3/R4" },
+        { "F", "UQErs = U*(R2/(R1+R2) - R4/(R3+R4))" },
+        { "F", "RiErs = R1||R2 + R3||R4" },
+        { "H", "Kondensatoren" },
+        { "F", "C = Q/U    W = 1/2*C*U^2" },
+        { "F", "Reihe: 1/C = 1/C1 + 1/C2   (gleiches Q)" },
+        { "F", "Parallel: C = C1 + C2   (gleiches U)" },
+        { "F", "Platte: C = eps0*epsr*A/d" },
+        { "F", "Koax: C = 2*pi*eps0*epsr*l/ln(D/d)" },
+        { "I", "eps0 = 8.854 pF/m" },
     };
     for (unsigned i = 0; i < sizeof F / sizeof F[0]; i++) {
         int k = F[i][0][0] == 'H' ? L_HEAD : (F[i][0][0] == 'F' ? L_FORMULA : L_INFO);
@@ -1105,6 +1215,16 @@ typedef struct {
 
 static fknoten_t FK[64];
 static int FKN, FERR2, FNR;
+/* 0 = Widerstaende (R), 1 = Kondensatoren (C): gleiche Schreibweise (+ Reihe, || parallel),
+ * aber umgekehrte Rechenregel: C parallel addieren, C in Reihe wie R parallel */
+static int FKAP = 0;
+void f_modus(int kap) { FKAP = kap ? 1 : 0; }
+static char f_buch(void) { return FKAP ? 'C' : 'R'; }
+static const char *f_einh(void) { return FKAP ? "F" : "Ohm"; }
+/* 1 = Werte werden einfach addiert (R in Reihe, C parallel) */
+static int f_summe(const fknoten_t *k) { return (k->typ == FK_REIHE) != FKAP; }
+/* Bauteilwert im Rechenweg: R als Zahl, C mit Einheit (pF, nF ...) */
+static void fw(double v) { if (FKAP) sv(v, "F"); else sn(v); }
 static const char *FQ;
 static const double *FRW;
 
@@ -1128,7 +1248,7 @@ static int fp_faktor(void)
         if (*FQ == ')') FQ++; else FERR2 = 1;
         return n;
     }
-    if (*FQ == 'R') {
+    if (*FQ == f_buch()) {
         FQ++;
         int v = 0, d = 0;
         while (*FQ >= '0' && *FQ <= '9') { v = v * 10 + (*FQ - '0'); FQ++; d++; }
@@ -1141,7 +1261,7 @@ static int fp_faktor(void)
     if ((*FQ >= '0' && *FQ <= '9') || *FQ == '.') {
         char t[32];
         int l = 0;
-        while (((*FQ >= '0' && *FQ <= '9') || *FQ == '.' || *FQ == 'k' || *FQ == 'M' || *FQ == 'E') && l < 30) t[l++] = *FQ++;
+        while (((*FQ >= '0' && *FQ <= '9') || *FQ == '.' || (*FQ && strchr("kMmunpE", *FQ))) && l < 30) t[l++] = *FQ++;
         t[l] = 0;
         double w;
         if (e_wert(t, &w, NULL)) { FERR2 = 1; return 0; }
@@ -1210,13 +1330,13 @@ static void f_namen(int n)
 {
     fknoten_t *k = &FK[n];
     if (k->typ == FK_BLATT) {
-        if (k->idx) { k->name[0] = 'R'; k->name[1] = 0; char t[8]; int v = k->idx, p = 0; char d[4]; int q = 0;
+        if (k->idx) { k->name[0] = f_buch(); k->name[1] = 0; char t[8]; int v = k->idx, p = 0; char d[4]; int q = 0;
             do { d[q++] = (char)('0' + v % 10); v /= 10; } while (v); while (q) t[p++] = d[--q]; t[p] = 0; strcat(k->name, t);
             k->w = FRW[k->idx - 1]; }
         else gfmt(k->w, k->name, 0);
         return;
     }
-    char nm[24] = "R";
+    char nm[24] = { f_buch(), 0 };
     int fest = 0;
     for (int i = 0; i < k->nk; i++) {
         f_namen(k->k[i]);
@@ -1227,7 +1347,7 @@ static void f_namen(int n)
     }
     if (fest || strlen(nm) < 2) strcat(nm, "'");
     strcpy(k->name, nm);
-    if (k->typ == FK_REIHE) { double s = 0; for (int i = 0; i < k->nk; i++) s += FK[k->k[i]].w; k->w = s; }
+    if (f_summe(k)) { double s = 0; for (int i = 0; i < k->nk; i++) s += FK[k->k[i]].w; k->w = s; }
     else {
         double g = 0; int kurz = 0;
         for (int i = 0; i < k->nk; i++) { double w = FK[k->k[i]].w; if (w == 0) kurz = 1; else g += 1 / w; }
@@ -1254,24 +1374,37 @@ static void f_schritte(out_t *o, int n)
     fknoten_t *k = &FK[n];
     if (k->typ == FK_BLATT) return;
     for (int i = 0; i < k->nk; i++) f_schritte(o, k->k[i]);
+    int sum = f_summe(k);
+    const char *n0 = FK[k->k[0]].name, *n1 = FK[k->k[1]].name;
+    /* 1. Zeile: Formel mit Namen */
     sb0(); sa(k->name); sa(" = ");
-    for (int i = 0; i < k->nk; i++) { if (i) sa(k->typ == FK_REIHE ? " + " : "||"); sa(FK[k->k[i]].name); }
-    if (k->typ == FK_PARALLEL && k->nk == 2) {
-        sa(" = "); fa(); sa(FK[k->k[0]].name); sa("*"); sa(FK[k->k[1]].name); fm(); sa(FK[k->k[0]].name); sa("+"); sa(FK[k->k[1]].name); fz();
-    }
-    emit(o, L_FORMULA);
-    sb0(); sa("   = ");
-    if (k->typ == FK_REIHE) {
-        for (int i = 0; i < k->nk; i++) { if (i) sa(" + "); sn(FK[k->k[i]].w); }
+    if (!FKAP) {
+        for (int i = 0; i < k->nk; i++) { if (i) sa(k->typ == FK_REIHE ? " + " : "||"); sa(FK[k->k[i]].name); }
+        if (!sum && k->nk == 2) { sa(" = "); fa(); sa(n0); sa("*"); sa(n1); fm(); sa(n0); sa("+"); sa(n1); fz(); }
+    } else if (sum) {
+        for (int i = 0; i < k->nk; i++) { if (i) sa(" + "); sa(FK[k->k[i]].name); }
+        sa("   (parallel)");
     } else if (k->nk == 2) {
-        double a = FK[k->k[0]].w, b = FK[k->k[1]].w;
-        fa(); sn(a); sa("*"); sn(b); fm(); sn(a); sa("+"); sn(b); fz();
+        fa(); sa(n0); sa("*"); sa(n1); fm(); sa(n0); sa("+"); sa(n1); fz(); sa("   (Reihe)");
     } else {
         fa(); sa("1"); fm();
-        for (int i = 0; i < k->nk; i++) { if (i) sa(" + "); fa(); sa("1"); fm(); sn(FK[k->k[i]].w); fz(); }
+        for (int i = 0; i < k->nk; i++) { if (i) sa(" + "); fa(); sa("1"); fm(); sa(FK[k->k[i]].name); fz(); }
+        fz(); sa("   (Reihe)");
+    }
+    emit(o, L_FORMULA);
+    /* 2. Zeile: mit Zahlen */
+    sb0(); sa("   = ");
+    if (sum) {
+        for (int i = 0; i < k->nk; i++) { if (i) sa(" + "); fw(FK[k->k[i]].w); }
+    } else if (k->nk == 2) {
+        double a = FK[k->k[0]].w, b = FK[k->k[1]].w;
+        fa(); fw(a); sa("*"); fw(b); fm(); fw(a); sa("+"); fw(b); fz();
+    } else {
+        fa(); sa("1"); fm();
+        for (int i = 0; i < k->nk; i++) { if (i) sa(" + "); fa(); sa("1"); fm(); fw(FK[k->k[i]].w); fz(); }
         fz();
     }
-    sa(" = "); sv(k->w, "Ohm");
+    sa(" = "); sv(k->w, f_einh());
     emit(o, L_RESULT);
 }
 
@@ -1288,6 +1421,24 @@ static void f_verteilen(out_t *o, int n, int zeigen)
     }
     for (int i = 0; i < k->nk; i++) {
         fknoten_t *c = &FK[k->k[i]];
+        if (FKAP) {
+            if (k->typ == FK_REIHE) {      /* Reihe: gleiche Ladung, U = Q/C */
+                c->I = k->I;
+                c->U = c->w ? c->I / c->w : 0;
+                if (zeigen) {
+                    sb0(); sa("U_"); sa(c->name); sa(" = "); fa(); sa("Q_"); sa(k->name); fm(); sa(c->name); fz(); sa(" = ");
+                    fa(); sv(c->I, "C"); fm(); sv(c->w, "F"); fz(); sa(" = "); sv(c->U, "V"); emit(o, L_TEXT);
+                }
+            } else {                       /* parallel: gleiche Spannung, Q = C*U */
+                c->U = k->U;
+                c->I = c->w * c->U;
+                if (zeigen) {
+                    sb0(); sa("Q_"); sa(c->name); sa(" = "); sa(c->name); sa("*U_"); sa(k->name); sa(" = ");
+                    sv(c->w, "F"); sa("*"); sv(c->U, "V"); sa(" = "); sv(c->I, "C"); emit(o, L_TEXT);
+                }
+            }
+            continue;
+        }
         if (k->typ == FK_REIHE) {
             c->I = k->I;
             c->U = c->I * c->w;
@@ -1324,8 +1475,8 @@ static int f_aufbauen(out_t *o, const char *f, const double *R, int nR)
     FRW = R;
     int r = f_lesen(f, nR);
     if (r < 0) {
-        put(o, L_RESULT, FERR2 == 2 ? "In der Formel steht ein R ohne Wert." : "Formel nicht lesbar.");
-        put(o, L_INFO, "Beispiel: R1||R2+R3 oder (R1+R2)||R3");
+        put(o, L_RESULT, FERR2 == 2 ? (FKAP ? "In der Formel steht ein C ohne Wert." : "In der Formel steht ein R ohne Wert.") : "Formel nicht lesbar.");
+        put(o, L_INFO, FKAP ? "Beispiel: C1||C2+C3 oder (C1+C2)||C3" : "Beispiel: R1||R2+R3 oder (R1+R2)||R3");
         return -1;
     }
     f_namen(r);
@@ -1334,6 +1485,7 @@ static int f_aufbauen(out_t *o, const char *f, const double *R, int nR)
 
 int et_schaltung(out_t *o, const char *f, const double *R, int nR, int art, double wert)
 {
+    f_modus(0);
     int r = f_aufbauen(o, f, R, nR);
     if (r < 0) return 1;
     put(o, L_HEAD, "Gesamtwiderstand");
@@ -1375,6 +1527,7 @@ int et_schaltung(out_t *o, const char *f, const double *R, int nR, int art, doub
 int et_zweipol_formel(out_t *o, const double *R, int nR, const char *fl, double U, int rp, int rm,
                       const char *fri, double RL, double Psoll)
 {
+    f_modus(0);
     put(o, L_HEAD, "1. Verbraucher abtrennen: Leerlauf");
     int r = f_aufbauen(o, fl, R, nR);
     if (r < 0) return 1;
@@ -1422,5 +1575,90 @@ int et_zweipol_formel(out_t *o, const double *R, int nR, const char *fl, double 
         if (D < 0) put(o, L_RESULT, "P > Pmax: nicht moeglich!");
         else { double w = m_sqrt(D); sb0(); sa("RL1 = "); sv(-p / 2 - w, "Ohm"); sa("   RL2 = "); sv(-p / 2 + w, "Ohm"); emit(o, L_RESULT); }
     }
+    return 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Kondensatoren: Schaltung als Formel, Ladung, Energie, Bauformen     */
+/* ------------------------------------------------------------------ */
+int et_kondensator(out_t *o, const char *f, const double *C, int nC, int art, double wert)
+{
+    f_modus(1);
+    int r = f_aufbauen(o, f, C, nC);
+    if (r < 0) { f_modus(0); return 1; }
+    fknoten_t *k = &FK[r];
+    put(o, L_HEAD, "Gesamtkapazitaet");
+    sb0(); sa("C_ges = "); f_text(r, 0); emit(o, L_FORMULA);
+    put(o, L_INFO, "Schreibweise wie bei R: + Reihe, || parallel");
+    put(o, L_FORMULA, "Reihe: " FR_AUF "1" FR_STRICH "C" FR_ZU " = " FR_AUF "1" FR_STRICH "C1" FR_ZU " + " FR_AUF "1" FR_STRICH "C2" FR_ZU
+                      "    parallel: C = C1 + C2");
+    f_schritte(o, r);
+    sb0(); sa("C_ges = "); sv(k->w, "F"); emit(o, L_RESULT);
+    if (art == 0 || k->w <= 0) { f_modus(0); return 0; }
+    put(o, L_HEAD, "Ladung und Spannung");
+    put(o, L_FORMULA, "C = " FR_AUF "Q" FR_STRICH "U" FR_ZU "   Q = C*U   U = " FR_AUF "Q" FR_STRICH "C" FR_ZU);
+    if (art == 1) {
+        k->U = wert; k->I = k->w * wert;
+        sb0(); sa("Q_ges = C_ges*U = "); sv(k->w, "F"); sa("*"); sv(wert, "V"); sa(" = "); sv(k->I, "C"); emit(o, L_RESULT);
+    } else {
+        k->I = wert; k->U = wert / k->w;
+        sb0(); sa("U_ges = "); fa(); sa("Q"); fm(); sa("C_ges"); fz(); sa(" = "); fa(); sv(wert, "C"); fm(); sv(k->w, "F"); fz(); sa(" = "); sv(k->U, "V"); emit(o, L_RESULT);
+    }
+    sb0(); sa("W = "); fa(); sa("1"); fm(); sa("2"); fz(); sa("*C*U^2 = "); sv(0.5 * k->w * k->U * k->U, "Ws"); emit(o, L_TEXT);
+    for (int i = 0; i <= FMAXR; i++) HATLEAF[i] = 0;
+    put(o, L_HEAD, "Aufteilen (von aussen nach innen)");
+    put(o, L_INFO, "Reihe: gleiche Ladung Q, U = Q/C");
+    put(o, L_INFO, "parallel: gleiche Spannung U, Q = C*U");
+    sb0(); sa("Name von C_ges: "); sa(k->name); emit(o, L_INFO);
+    f_verteilen(o, r, 1);
+    put(o, L_HEAD, "Ergebnis je Kondensator");
+    double wsum = 0;
+    for (int i = 1; i <= nC; i++) {
+        if (!HATLEAF[i]) continue;
+        double Ci = C[i - 1], wi = 0.5 * Ci * ULEAF[i] * ULEAF[i];
+        wsum += wi;
+        sb0(); sa("C"); si(i); sa(": U = "); sv(ULEAF[i], "V"); sa("  Q = "); sv(ILEAF[i], "C"); emit(o, L_RESULT);
+        sb0(); sa("   W = "); sv(wi, "Ws"); if (k->U) { sa("   U"); si(i); sa("/U = "); bruch_text(ULEAF[i] / k->U); } emit(o, L_TEXT);
+    }
+    sb0(); sa("Probe: Summe W = "); sv(wsum, "Ws"); emit(o, L_INFO);
+    put(o, L_INFO, "Kleinstes C in Reihe bekommt die groesste U!");
+    f_modus(0);
+    return 0;
+}
+
+#define EPS0 8.854187e-12
+int et_kap_bauform(out_t *o, int art, double a, double b, double c, double er)
+{
+    if (er <= 0) er = 1;
+    double C = 0;
+    if (art == 0) {          /* Plattenkondensator: a = Flaeche in cm^2, b = Abstand d in m */
+        put(o, L_HEAD, "Plattenkondensator");
+        put(o, L_FORMULA, "C = " FR_AUF "eps0*epsr*A" FR_STRICH "d" FR_ZU "   eps0 = 8.854 pF/m");
+        if (a <= 0 || b <= 0) { put(o, L_RESULT, "A und d muessen > 0 sein."); return 1; }
+        double A = a * 1e-4;
+        sb0(); sa("A = "); sn(a); sa(" cm^2 = "); sn(A); sa(" m^2"); emit(o, L_TEXT);
+        C = EPS0 * er * A / b;
+        sb0(); sa("C = "); fa(); sa("8.854p*"); sn(er); sa("*"); sn(A); fm(); sv(b, "m"); fz(); sa(" = "); sv(C, "F"); emit(o, L_RESULT);
+        return 0;
+    }
+    if (art == 1) {          /* Doppelleitung: a = Laenge l, b = Abstand a, c = Durchmesser d (alles in m) */
+        put(o, L_HEAD, "Doppelleitung (2 parallele Draehte)");
+        put(o, L_FORMULA, "C = " FR_AUF "pi*eps0*epsr*l" FR_STRICH "ln(" FR_AUF "a" FR_STRICH "d" FR_ZU " + sqrt(" FR_AUF "a^2" FR_STRICH "d^2" FR_ZU " - 1))" FR_ZU);
+        put(o, L_INFO, "a = Mittenabstand, d = Drahtdurchmesser");
+        if (a <= 0 || b <= 0 || c <= 0 || b <= c) { put(o, L_RESULT, "l, a, d > 0 und a > d noetig."); return 1; }
+        double x = b / c, nen = m_ln(x + m_sqrt(x * x - 1));
+        sb0(); sa("a/d = "); sn(x); sa("   Nenner ln(...) = "); sn(nen); emit(o, L_TEXT);
+        C = 3.14159265358979 * EPS0 * er * a / nen;
+    } else {                 /* Koaxialleitung: a = Laenge l, b = Aussen-D, c = Innen-d */
+        put(o, L_HEAD, "Koaxialleitung");
+        put(o, L_FORMULA, "C = " FR_AUF "2*pi*eps0*epsr*l" FR_STRICH "ln(" FR_AUF "D" FR_STRICH "d" FR_ZU ")" FR_ZU);
+        put(o, L_INFO, "D = Innendurchmesser Schirm, d = Innenleiter");
+        if (a <= 0 || b <= 0 || c <= 0 || b <= c) { put(o, L_RESULT, "l, D, d > 0 und D > d noetig."); return 1; }
+        double nen = m_ln(b / c);
+        sb0(); sa("D/d = "); sn(b / c); sa("   ln(D/d) = "); sn(nen); emit(o, L_TEXT);
+        C = 2 * 3.14159265358979 * EPS0 * er * a / nen;
+    }
+    sb0(); sa("C = "); sv(C, "F"); emit(o, L_RESULT);
+    sb0(); sa("Kapazitaetsbelag C' = C/l = "); sv(C / a, "F"); sa("/m"); emit(o, L_TEXT);
     return 0;
 }

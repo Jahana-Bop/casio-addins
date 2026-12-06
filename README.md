@@ -12,7 +12,7 @@ Einzeln:
 
 | | Add-in | Wofür | Download |
 |---|---|---|---|
-| <img src="etlf1/assets-cg/icon-sel.png" width="69"> | **ET LF1** | Elektrotechnik LF1: Schaltungen, Teiler, Quellen, Leistung, Brücke, Zweipol | [ETLF1.g3a](../../releases/latest/download/ETLF1.g3a) |
+| <img src="etlf1/assets-cg/icon-sel.png" width="69"> | **ET LF1** | Elektrotechnik LF1: Schaltungen, Teiler, Poti, Quellen, Leistung, Brücke, Zweipol, Kondensatoren | [ETLF1.g3a](../../releases/latest/download/ETLF1.g3a) |
 | <img src="messab/assets-cg/icon-sel.png" width="69"> | **Messab** | Messabweichung, Messunsicherheit, Statistik, Normalverteilung | [MESSAB.g3a](../../releases/latest/download/MESSAB.g3a) |
 | <img src="masche/assets-cg/icon-sel.png" width="69"> | **Masche** | Maschenstromanalyse mit 2 oder 3 Maschen | [MASCHE.g3a](../../releases/latest/download/MASCHE.g3a) |
 | <img src="assets-cg/icon-sel.png" width="69"> | **Quadfkt** | Quadratische Funktionen untersuchen, mit Graph | [QUADFKT.g3a](../../releases/latest/download/QUADFKT.g3a) |
@@ -39,13 +39,15 @@ Für ein Update kopiert ihr die neue Datei einfach drüber. **Löschen** geht so
 - **Schaltung als Formel:** Ihr tippt die Schaltung so ein, wie man sie aufschreibt, z. B. `R1||R2+R3`. Dabei ist F1 = R, F2 = `||` (parallel) und `+` = Reihe; Klammern sind erlaubt. Der Rechner zeigt den Rechenweg mit Bruchstrich, etwa R12 = R1·R2/(R1+R2). Gebt ihr eine Spannung oder einen Strom vor, verteilt er alle Teilströme und Teilspannungen. Verhältnisse wie U8/UE gibt er auch als Bruch aus.
 - **Zweipoltheorie:** Ersatzspannungsquelle (UQ, Ri), Grundstromkreis mit RL, RL für eine gewünschte Leistung.
 - **Widerstände:** Reihe und parallel, auch mit Leitwerten (z. B. `0.8mS`).
-- **Teiler:** belasteter Spannungsteiler, Poti mit Kennlinie, Stromteiler.
+- **Teiler:** belasteter Spannungsteiler, auch über die Ersatzquelle, mit absoluter und relativer Abweichung. Dazu der Stromteiler.
+- **Poti:** Schleiferkoeffizient k, Innenwiderstand R·(k−k²), Tabelle mit Abweichung und Kennlinien-Grafik. Außerdem rechnet es aus, welches RL für eine zulässige Abweichung nötig ist und welches k für ein gewünschtes U2′.
 - **Quellen:** Ri/UQ/Ik, Quellen in Reihe und parallel, Akku-Anlagen, U/I-Diagramm.
 - **Leistung:** P, Verlustleistung, Wirkungsgrad, Anpassung, elektrische Arbeit.
-- **Brückenschaltung**, **Transistor-Arbeitspunkt**, **Formelsammlung**.
+- **Brückenschaltung** mit Ersatzquelle (auch über den Kurzschlussstrom), **Transistor-Arbeitspunkt**, **Formelsammlung**.
+- **Kondensatoren:** Schaltung als Formel wie bei R, z. B. `(C1+C2)||C3`. Ausgegeben werden C_ges, Ladung Q, Teilspannungen und Energie W. Dazu Platten-, Doppelleitungs- und Koax-Kapazität.
 - **Netzwerk-Kontrolle:** Schaltungen mit mehreren Quellen über Knotennummern eingeben, um eigene Ergebnisse zu prüfen.
 
-Einheiten tippt ihr über die F-Tasten: F1 = k, F2 = M, F3 = m, F4 = µ, F5 = S.
+Einheiten tippt ihr über die F-Tasten: F1 = k, F2 = M, F3 = m, F4 = µ, F5 = S. Bei Kondensatoren gilt: F1 = p, F2 = n, F3 = µ, F4 = m.
 
 ### Messab: Messabweichung und Messunsicherheit
 Absolute und relative Messabweichung, Mittelwert, Standardabweichung s und σ, Vertrauensbereich, Histogramm mit Klassen, Normalverteilung mit Grafik, Fehlerfortpflanzung mit eigener Formel, Messgeräte-Fehler und die Theorie aus den Folien.

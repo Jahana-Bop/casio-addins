@@ -114,7 +114,7 @@ typedef struct {
     char buf[40];
     double val;
     int istG;
-    int formel;         /* 1 = Schaltungsformel wie R1||R2+R3 */
+    int formel;         /* 0 = Zahl, 1 = Formel R1||R2+R3, 2 = Formel C1||C2+C3, 3 = Kapazitaet (p n u) */
 } field_t;
 
 static int FORMEL_NR = FMAXR;   /* Anzahl R fuer die Formelpruefung */
@@ -131,9 +131,16 @@ static void mem_speichern(const char *ttl, field_t *f, int n)
 
 static const char *keytext(key_event_t e, int formel)
 {
-    if (formel) {
-        if (e.key == KEY_F1 || e.key == KEY_XOT) return "R";
+    if (formel == 1 || formel == 2) {
+        if (e.key == KEY_F1 || e.key == KEY_XOT) return formel == 1 ? "R" : "C";
         if (e.key == KEY_F2) return "||";
+    }
+    if (formel == 3) {          /* Kondensatorwerte: Piko, Nano, Mikro, Milli */
+        if (e.key == KEY_F1) return "p";
+        if (e.key == KEY_F2) return "n";
+        if (e.key == KEY_F3) return "u";
+        if (e.key == KEY_F4) return "m";
+        if (e.key == KEY_F5) return NULL;
     }
     static char d[2];
     int k = keydigit(e.key);
@@ -161,10 +168,12 @@ static const char *keytext(key_event_t e, int formel)
 /* Feld pruefen, NULL = ok */
 static const char *pruefe(field_t *f)
 {
-    if (f->formel) {
+    if (f->formel == 1 || f->formel == 2) {
+        f_modus(f->formel == 2);
         int r = f_pruefe(f->buf, FORMEL_NR);
-        if (r == 1) return "Formel pruefen, z.B. R1||R2+R3";
-        if (r == 2) return "R-Nummer groesser als Anzahl der R";
+        f_modus(0);
+        if (r == 1) return f->formel == 2 ? "Formel pruefen, z.B. C1||C2+C3" : "Formel pruefen, z.B. R1||R2+R3";
+        if (r == 2) return f->formel == 2 ? "C-Nummer groesser als Anzahl der C" : "R-Nummer groesser als Anzahl der R";
         return NULL;
     }
     if (e_wert(f->buf, &f->val, &f->istG)) return "Zahl pruefen (z.B. 2.2k, 0.8mS, 1/3)";
@@ -202,7 +211,8 @@ static int form(const char *ttl, const char *h1, const char *h2, field_t *f, int
         }
         if (err) dtext(5, DHEIGHT - 2 * LH - 6, COL_RES, err);
         else dtext(5, DHEIGHT - 2 * LH - 6, COL_INFO, "EXE weiter  <- -> Cursor  DEL  AC leeren");
-        if (f[cur].formel) { fkey(0, "R"); fkey(1, "||"); }
+        if (f[cur].formel == 1 || f[cur].formel == 2) { fkey(0, f[cur].formel == 1 ? "R" : "C"); fkey(1, "||"); }
+        else if (f[cur].formel == 3) { fkey(0, "p"); fkey(1, "n"); fkey(2, "u"); fkey(3, "m"); }
         else { fkey(0, "k"); fkey(1, "M"); fkey(2, "m"); fkey(3, "u"); fkey(4, "S"); }
         dupdate();
 
@@ -396,9 +406,10 @@ static void bereich_teiler(void)
             et_spannungsteiler(&OUT, f[0].val, f[1].val, f[2].val, f[3].val);
             results("Spannungsteiler");
         } else if (sel == 1) {
-            field_t f[4] = { { "U", "", 0, 0, 0 }, { "R Poti gesamt", "", 0, 0, 0 }, { "RL (0 = ohne)", "", 0, 0, 0 }, { "k (0...1)", "", 0, 0, 0 } };
-            if (!form("Poti", "k = Schleiferstellung von unten", "z.B. U=10, R=1k, RL=2k, k=0.5", f, 4, 0)) continue;
-            et_poti(&OUT, f[0].val, f[1].val, f[2].val, f[3].val);
+            field_t f[6] = { { "U", "", 0, 0, 0 }, { "R Poti gesamt", "", 0, 0, 0 }, { "RL (0 = ohne)", "", 0, 0, 0 }, { "k (0...1)", "", 0, 0, 0 },
+                             { "Abweichung % (0=ohne)", "", 0, 0, 0 }, { "U2' gesucht (0=ohne)", "", 0, 0, 0 } };
+            if (!form("Poti", "k = R2/R (Schleifer von unten)", "Abweichung -> RL,  U2' -> k", f, 6, 0)) continue;
+            et_poti(&OUT, f[0].val, f[1].val, f[2].val, f[3].val, f[4].val, f[5].val);
             results("Poti");
         } else {
             field_t f[3] = { { "Gesamtstrom I", "", 0, 0, 0 }, { "R1", "", 0, 0, 0 }, { "R2", "", 0, 0, 0 } };
@@ -757,6 +768,71 @@ static void bereich_formel(void)
     }
 }
 
+/* ---------------- Kondensatoren ---------------- */
+static int ask_cwerte(double *C)
+{
+    field_t fn[1] = { { "Anzahl C (1-12)", "", 0, 0, 0 } };
+    if (!form("Kapazitaetswerte", "Wie viele Kondensatoren hat die", "Schaltung? (C1, C2, ...)", fn, 1, 0)) return 0;
+    int n = (int)(fn[0].val + 0.5);
+    if (n < 1 || n > FMAXR) return 0;
+    static const char *LAB[FMAXR] = { "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12" };
+    field_t f[FMAXR];
+    for (int i = 0; i < n; i++) { memset(&f[i], 0, sizeof f[i]); f[i].label = LAB[i]; f[i].formel = 3; }
+    if (!form("Kapazitaetswerte", "Werte eintippen, z.B. 680p, 2.2n", "F1 = p  F2 = n  F3 = u  F4 = m", f, n, 0)) return 0;
+    for (int i = 0; i < n; i++) C[i] = f[i].val;
+    FORMEL_NR = n;
+    return n;
+}
+
+static void kap_formel(void)
+{
+    double C[FMAXR];
+    int n = ask_cwerte(C);
+    if (!n) return;
+    field_t ff[1] = { { "C_ges =", "", 0, 0, 2 } };
+    if (!form("Kondensatoren als Formel", "F1 = C, F2 = || (parallel), + = Reihe", "z.B. (C1+C2)||C3  wie bei R", ff, 1, 0)) return;
+    static const char *qa[] = { "nur C_ges", "Gesamtspannung U gegeben", "Gesamtladung Q gegeben" };
+    static int qsel = 1;
+    int q = menu("Was ist gegeben?", qa, 3, qsel);
+    if (q < 0) return;
+    qsel = q;
+    double w = 0;
+    if (q) {
+        field_t fw[1] = { { q == 1 ? "U_ges in V" : "Q in C", "", 0, 0, q == 2 ? 3 : 0 } };
+        if (!form(qa[q], "Wert eintippen", q == 2 ? "z.B. 10u fuer 10 uC (F3 = u)" : NULL, fw, 1, 0)) return;
+        w = fw[0].val;
+    }
+    neu();
+    et_kondensator(&OUT, ff[0].buf, C, n, q, w);
+    results("Kondensatoren");
+}
+
+static void bereich_kondensator(void)
+{
+    static const char *it[] = { "Schaltung als Formel (C1||C2+C3)", "Plattenkondensator", "Doppelleitung", "Koaxialleitung" };
+    static const char *ds[] = { "C_ges, Ladung Q, Teilspannungen, Energie W",
+                                "C = eps0*epsr*A/d", "Kapazitaet zweier paralleler Draehte",
+                                "C = 2*pi*eps0*epsr*l/ln(D/d)" };
+    int sel = 0;
+    for (;;) {
+        sel = menu_d("Kondensatoren", it, ds, 4, sel);
+        if (sel < 0) return;
+        if (sel == 0) { kap_formel(); continue; }
+        neu();
+        if (sel == 1) {
+            field_t f[3] = { { "Flaeche A in cm^2", "", 0, 0, 0 }, { "Abstand d (m)", "", 0, 0, 0 }, { "epsilon r", "", 0, 0, 0 } };
+            if (!form(it[1], "Laengen in m, mm mit F3 = m", "z.B. A = 100, d = 1m, epsr = 1", f, 3, 0)) continue;
+            et_kap_bauform(&OUT, 0, f[0].val, f[1].val, 0, f[2].val);
+        } else {
+            field_t f[4] = { { "Laenge l (m)", "", 0, 0, 0 }, { sel == 2 ? "Abstand a (m)" : "Aussen D (m)", "", 0, 0, 0 },
+                             { sel == 2 ? "Draht-Durchm. d (m)" : "Innen d (m)", "", 0, 0, 0 }, { "epsilon r", "", 0, 0, 0 } };
+            if (!form(it[sel], "Laengen in m, mm mit F3 = m", sel == 2 ? "z.B. l=1, a=1.2m, d=0.8m, 3.2" : "z.B. l=1, D=5.23m, d=0.9m, 2.3", f, 4, 0)) continue;
+            et_kap_bauform(&OUT, sel - 1, f[0].val, f[1].val, f[2].val, f[3].val);
+        }
+        results(it[sel]);
+    }
+}
+
 /* ---------------- 7: Transistor ---------------- */
 static void bereich_transistor(void)
 {
@@ -784,7 +860,7 @@ int main(void)
     g_out_pruefen(&OUT);
     static const char *items[] = {
         "Schaltung als Formel (R1||R2+R3)", "Widerstaende (Reihe/Parallel)", "Spannungs- und Stromteiler",
-        "Quellen", "Leistung und Anpassung", "Brueckenschaltung", "Transistor-Arbeitspunkt",
+        "Quellen", "Leistung und Anpassung", "Brueckenschaltung", "Kondensatoren", "Transistor-Arbeitspunkt",
         "Netzwerk-Kontrolle (mehrere Quellen)", "Formelsammlung", "Letztes Ergebnis anzeigen",
     };
     static const char *desc[] = {
@@ -794,6 +870,7 @@ int main(void)
         "Ri/UQ/Ik, Reihe/Parallel, Akkus, U/I-Diagramm",
         "P, PV, eta, Anpassung, RL fuer P, Arbeit W",
         "Brueckenstrom und R4 ueber Zweipoltheorie",
+        "C als Formel (C1||C2+C3), Q, W, Leitungen",
         "Stroeme, UCE, UBE und RE aus Potenzialen",
         "Knotennummern eingeben, Rechner loest alles",
         "Die wichtigsten Formeln von LF1",
@@ -801,7 +878,7 @@ int main(void)
     };
     int sel = 0;
     for (;;) {
-        sel = menu_d("ETLF1 - ET Grundlagen", items, desc, 10, sel);
+        sel = menu_d("ETLF1 - ET Grundlagen", items, desc, 11, sel);
         if (sel < 0) { g_speichern(); return 1; }
         switch (sel) {
         case 0: bereich_formel(); break;
@@ -810,10 +887,11 @@ int main(void)
         case 3: bereich_quellen(); break;
         case 4: bereich_leistung(); break;
         case 5: bereich_bruecke(); break;
-        case 6: bereich_transistor(); break;
-        case 7: bereich_netz(); break;
-        case 8: neu(); et_formeln(&OUT); results("Formelsammlung"); break;
-        case 9:
+        case 6: bereich_kondensator(); break;
+        case 7: bereich_transistor(); break;
+        case 8: bereich_netz(); break;
+        case 9: neu(); et_formeln(&OUT); results("Formelsammlung"); break;
+        case 10:
             if (OUT.n == 0) { neu(); et_formeln(&OUT); results("Noch kein Ergebnis - Formeln"); }
             else results(LETZT[0] ? LETZT : "Letztes Ergebnis");
             break;
