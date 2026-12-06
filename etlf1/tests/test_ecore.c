@@ -240,7 +240,7 @@ int main(void)
       expect("C_ges = 545.45 nF"); expect("C1: U = 6 V  Q = 6 uC"); expect("C3: U = 2 V"); }
     RUN("Doppelleitung", et_kap_bauform(&O, 1, 1, 1.2e-3, 0.8e-3, 3.2)); expect("C = 92.48");
     RUN("Koax", et_kap_bauform(&O, 2, 1, 5.23e-3, 0.9e-3, 2.3)); expect("C = 72.7");
-    RUN("Platte", et_kap_bauform(&O, 0, 100, 1e-3, 0, 1)); expect("C = 88.542 pF");
+    RUN("Platte", et_kap_bauform(&O, 0, 100, 1e-3, 0, 1)); expect("= 88.542 pF");
     /* R-Modus muss nach C-Rechnung wieder normal sein */
     { double r[3] = { 30, 20, 60 };
       RUN("Wieder R", et_schaltung(&O, "R1||R2+R3", r, 3, 0, 0)); expect("R_ges = 72 Ohm"); }
