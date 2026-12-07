@@ -366,7 +366,7 @@ static void rechner(int nr)
     field_t f[LMAXV];
     int idx[LMAXV], n = 0;
     for (int i = 0; i < S->nv; i++) {
-        if (S->var[i].art == LV_KONST) continue;
+        if (S->var[i].art == LV_KONST || S->var[i].art == LV_HILFE) continue;
         F(f, n, S->var[i].label);
         idx[n++] = i;
     }
@@ -385,6 +385,24 @@ static void rechner(int nr)
 }
 
 /* ---------------- Bereiche ---------------- */
+static void bereich_spulen(void)
+{
+    static const char *it[] = { "Zylinderspule", "Zylinderspule + Luftspalt", "Ringspule (Toroid)", "Ringspule + Luftspalt",
+                                "Eisenkern quadr. Querschnitt", "Eisenkern quadr. + Luftspalt", "Doppelleitung (2 Leiter)",
+                                "Koaxialkabel" };
+    static const char *ds[] = { "L = N^2*mu0*mur*A/l, Luft oder Eisen", "Kern lFe + Spalt s, L/L0, mu_eff",
+                                "lm = pi*dm aus Da, Di; Kern rund/eckig", "Toroid: s fuer L/L0 = 0.5 (Aufgabe 2)",
+                                "A = a^2, l direkt oder aus Aussenmassen", "Rm = RmFe + RmL, L = N^2/Rm",
+                                "L = mu0*l/pi*(mur*ln(a/r) + 1/4)", "L = mu0*l/(2pi)*(mur*ln(D/d) + 1/4)" };
+    static const int NR[] = { LS_ZYL, LS_ZYL_SPALT, LS_RING, LS_RING_SPALT, LS_KERN, LS_KERN_SPALT, LS_DOPPEL, LS_KOAX };
+    int sel = 0;
+    for (;;) {
+        sel = menu_d("Spulen: Induktivitaet L", it, ds, 8, sel);
+        if (sel < 0) return;
+        rechner(NR[sel]);
+    }
+}
+
 static void bereich_kennlinien(void)
 {
     static const char *it[] = { "B oder H aus Kennlinie", "Blechsorten vergleichen", "Eisenverluste PFe = p*m",
@@ -615,12 +633,13 @@ int main(void)
     g_start("\\\\fls0\\ETLF5.sav", 0x45544C35);
     g_out_pruefen(&OUT);
     static const char *items[] = {
-        "Magnetkreis / Spule (Rechner)", "Kennlinien + Eisenverluste", "Luftspalt / mu_eff",
+        "Magnetkreis / Spule (Rechner)", "Spulen: Induktivitaet L", "Kennlinien + Eisenverluste", "Luftspalt / mu_eff",
         "Kraefte im Magnetfeld", "Induktion", "Arbeit und Energie (AB6)", "Leistung + Wirkungsgrad (AB7)",
         "Theorie / Fragen zum Text", "Formelsammlung", "Letztes Ergebnis anzeigen",
     };
     static const char *desc[] = {
         "Theta, H, B, Phi, L, Rm, Polkraft: Rest leer",
+        "Zylinder, Ring, Eisenkern (+Spalt), Leitungen",
         "B-H-Kurven, M800/M330, PFe, Strom erhoehen",
         "mu_eff, Spaltlaenge s, gescherte Kennlinie",
         "Leiter im Feld, 2 Leiter, Lorentz, Haltemagnet",
@@ -633,19 +652,20 @@ int main(void)
     };
     int sel = 0;
     for (;;) {
-        sel = menu_d("ETLF5 - Magnetfeld + Energie", items, desc, 10, sel);
+        sel = menu_d("ETLF5 - Magnetfeld + Energie", items, desc, 11, sel);
         if (sel < 0) { g_speichern(); return 1; }
         switch (sel) {
         case 0: rechner(LS_MAGNET); break;
-        case 1: bereich_kennlinien(); break;
-        case 2: bereich_luftspalt(); break;
-        case 3: bereich_kraefte(); break;
-        case 4: bereich_induktion(); break;
-        case 5: bereich_ab6(); break;
-        case 6: bereich_ab7(); break;
-        case 7: bereich_theorie(); break;
-        case 8: neu(); et5_formeln(&OUT); results("Formelsammlung"); break;
-        case 9:
+        case 1: bereich_spulen(); break;
+        case 2: bereich_kennlinien(); break;
+        case 3: bereich_luftspalt(); break;
+        case 4: bereich_kraefte(); break;
+        case 5: bereich_induktion(); break;
+        case 6: bereich_ab6(); break;
+        case 7: bereich_ab7(); break;
+        case 8: bereich_theorie(); break;
+        case 9: neu(); et5_formeln(&OUT); results("Formelsammlung"); break;
+        case 10:
             if (OUT.n == 0) { neu(); et5_formeln(&OUT); results("Noch kein Ergebnis - Formeln"); }
             else results(LETZT[0] ? LETZT : "Letztes Ergebnis");
             break;

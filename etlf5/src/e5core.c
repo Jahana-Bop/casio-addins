@@ -60,19 +60,19 @@ static const lvar_t VMAG[M_ANZ] = {
     K("mu0", MU0), K("pi", PI_), K("2", 2), K("4", 4),
 };
 static const lgl_t GMAG[] = {
-    { E(M_TH, M_N, M_I), { 1, -1, -1 } },                       /* Theta = N*I */
-    { E(M_TH, M_H, M_L), { 1, -1, -1 } },                       /* Theta = H*l */
-    { E(M_B, M_MU0, M_MUR, M_H), { 1, -1, -1, -1 } },           /* B = mu0*mur*H */
-    { E(M_PHI, M_B, M_A), { 1, -1, -1 } },                      /* Phi = B*A */
-    { E(M_4, M_A, M_PI, M_D), { 1, 1, -1, -2 } },               /* A = pi*d^2/4 */
-    { E(M_L, M_PI, M_DM), { 1, -1, -1 } },                      /* l = pi*dm */
-    { E(M_IND, M_N, M_PHI, M_I), { 1, -1, -1, 1 } },            /* L = N*Phi/I */
-    { E(M_RM, M_TH, M_PHI), { 1, -1, 1 } },                     /* Rm = Theta/Phi */
-    { E(M_RM, M_L, M_MU0, M_MUR, M_A), { 1, -1, 1, 1, 1 } },    /* Rm = l/(mu0*mur*A) */
-    { E(M_GM, M_RM), { 1, 1 } },                                /* Gm = 1/Rm */
-    { E(M_IND, M_N, M_GM), { 1, -2, -1 } },                     /* L = N^2*Gm */
-    { E(M_2, M_W, M_IND, M_I), { 1, 1, -1, -2 } },              /* W = L*I^2/2 */
-    { E(M_2, M_MU0, M_F, M_B, M_A), { 1, 1, 1, -2, -1 } },      /* F = B^2*A/(2*mu0) */
+    { E(M_TH, M_N, M_I), { 1, -1, -1 }, 0 },                       /* Theta = N*I */
+    { E(M_TH, M_H, M_L), { 1, -1, -1 }, 0 },                       /* Theta = H*l */
+    { E(M_B, M_MU0, M_MUR, M_H), { 1, -1, -1, -1 }, 0 },           /* B = mu0*mur*H */
+    { E(M_PHI, M_B, M_A), { 1, -1, -1 }, 0 },                      /* Phi = B*A */
+    { E(M_4, M_A, M_PI, M_D), { 1, 1, -1, -2 }, 0 },               /* A = pi*d^2/4 */
+    { E(M_L, M_PI, M_DM), { 1, -1, -1 }, 0 },                      /* l = pi*dm */
+    { E(M_IND, M_N, M_PHI, M_I), { 1, -1, -1, 1 }, 0 },            /* L = N*Phi/I */
+    { E(M_RM, M_TH, M_PHI), { 1, -1, 1 }, 0 },                     /* Rm = Theta/Phi */
+    { E(M_RM, M_L, M_MU0, M_MUR, M_A), { 1, -1, 1, 1, 1 }, 0 },    /* Rm = l/(mu0*mur*A) */
+    { E(M_GM, M_RM), { 1, 1 }, 0 },                                /* Gm = 1/Rm */
+    { E(M_IND, M_N, M_GM), { 1, -2, -1 }, 0 },                     /* L = N^2*Gm */
+    { E(M_2, M_W, M_IND, M_I), { 1, 1, -1, -2 }, 0 },              /* W = L*I^2/2 */
+    { E(M_2, M_MU0, M_F, M_B, M_A), { 1, 1, 1, -2, -1 }, 0 },      /* F = B^2*A/(2*mu0) */
 };
 
 /* ---- Kraft auf stromdurchflossene Leiter ---- */
@@ -84,7 +84,7 @@ static const lvar_t VLK[] = {
     { "l", "m", "wirks. Laenge l (m)", 0, 0, 0 },
     { "alpha", "Grad", "Winkel (leer = 90)", LV_SIN, 0, 90 },
 };
-static const lgl_t GLK[] = { { E(0, 1, 2, 3, 4, 5), { 1, -1, -1, -1, -1, -1 } } };   /* F = z*B*I*l*sin(alpha) */
+static const lgl_t GLK[] = { { E(0, 1, 2, 3, 4, 5), { 1, -1, -1, -1, -1, -1 }, 0 } };   /* F = z*B*I*l*sin(alpha) */
 
 /* ---- Kraft zwischen zwei parallelen Leitern ---- */
 static const lvar_t VZL[] = {
@@ -95,7 +95,7 @@ static const lvar_t VZL[] = {
     { "r", "m", "Abstand r (m)", 0, 0, 0 },
     K("mu0", MU0), K("2", 2), K("pi", PI_),
 };
-static const lgl_t GZL[] = { { E(6, 7, 4, 0, 5, 1, 2, 3), { 1, 1, 1, 1, -1, -1, -1, -1 } } };  /* F = mu0*I1*I2*l/(2*pi*r) */
+static const lgl_t GZL[] = { { E(6, 7, 4, 0, 5, 1, 2, 3), { 1, 1, 1, 1, -1, -1, -1, -1 }, 0 } };  /* F = mu0*I1*I2*l/(2*pi*r) */
 
 /* ---- Lorentzkraft ---- */
 static const lvar_t VLO[] = {
@@ -105,7 +105,7 @@ static const lvar_t VLO[] = {
     { "B", "T", "Flussdichte B (T)", 0, 0, 0 },
     { "alpha", "Grad", "Winkel (leer = 90)", LV_SIN, 0, 90 },
 };
-static const lgl_t GLO[] = { { E(0, 1, 2, 3, 4), { 1, -1, -1, -1, -1 } } };
+static const lgl_t GLO[] = { { E(0, 1, 2, 3, 4), { 1, -1, -1, -1, -1 }, 0 } };
 
 /* ---- Induktionsspannung (Betrag) ---- */
 static const lvar_t VIN[] = {
@@ -117,8 +117,8 @@ static const lvar_t VIN[] = {
     { "dI", "A", "Stromaenderung (A)", 0, 0, 0 },
 };
 static const lgl_t GIN[] = {
-    { E(0, 1, 2, 3), { 1, -1, -1, 1 } },     /* u = N*dPhi/dt */
-    { E(0, 4, 5, 3), { 1, -1, -1, 1 } },     /* u = L*dI/dt */
+    { E(0, 1, 2, 3), { 1, -1, -1, 1 }, 0 },     /* u = N*dPhi/dt */
+    { E(0, 4, 5, 3), { 1, -1, -1, 1 }, 0 },     /* u = L*dI/dt */
 };
 
 /* ---- Generator / bewegter Leiter ---- */
@@ -133,8 +133,8 @@ static const lvar_t VGE[] = {
     K("pi", PI_), K("60", 60),
 };
 static const lgl_t GGE[] = {
-    { E(0, 1, 2, 3, 4), { 1, -1, -1, -1, -1 } },   /* U = z*B*l*v */
-    { E(8, 4, 7, 5, 6), { 1, 1, -1, -1, -1 } },    /* v = pi*d*n/60 */
+    { E(0, 1, 2, 3, 4), { 1, -1, -1, -1, -1 }, 0 },   /* U = z*B*l*v */
+    { E(8, 4, 7, 5, 6), { 1, 1, -1, -1, -1 }, 0 },    /* v = pi*d*n/60 */
 };
 
 /* ---- Mechanik: Arbeit, Energie, Leistung ---- */
@@ -154,26 +154,288 @@ static const lvar_t VME[K_ANZ] = {
     K("g", G_ERDE), K("2", 2),
 };
 static const lgl_t GME[] = {
-    { E(K_EP, K_M, K_G, K_H), { 1, -1, -1, -1 } },   /* Epot = m*g*h */
-    { E(K_2, K_EK, K_M, K_V), { 1, 1, -1, -2 } },    /* Ekin = m*v^2/2 */
-    { E(K_F, K_M, K_A), { 1, -1, -1 } },             /* F = m*a */
-    { E(K_W, K_F, K_S), { 1, -1, -1 } },             /* W = F*s */
-    { E(K_P, K_W, K_T), { 1, -1, 1 } },              /* P = W/t */
-    { E(K_P, K_F, K_V), { 1, -1, -1 } },             /* P = F*v */
-    { E(K_V, K_A, K_T), { 1, -1, -1 } },             /* v = a*t (aus der Ruhe) */
+    { E(K_EP, K_M, K_G, K_H), { 1, -1, -1, -1 }, 0 },   /* Epot = m*g*h */
+    { E(K_2, K_EK, K_M, K_V), { 1, 1, -1, -2 }, 0 },    /* Ekin = m*v^2/2 */
+    { E(K_F, K_M, K_A), { 1, -1, -1 }, 0 },             /* F = m*a */
+    { E(K_W, K_F, K_S), { 1, -1, -1 }, 0 },             /* W = F*s */
+    { E(K_P, K_W, K_T), { 1, -1, 1 }, 0 },              /* P = W/t */
+    { E(K_P, K_F, K_V), { 1, -1, -1 }, 0 },             /* P = F*v */
+    { E(K_V, K_A, K_T), { 1, -1, -1 }, 0 },             /* v = a*t (aus der Ruhe) */
 };
 
 #define NEL(x) (int)(sizeof x / sizeof x[0])
-static const lsys_t SYS[LS_ANZAHL] = {
-    { "Magnetkreis / Spule", "Bekanntes eintragen, Rest leer.", "Ringkern: Da, Di; rund: d", M_ANZ, VMAG, NEL(GMAG), GMAG, 1 },
-    { "Kraft auf Leiter", "F = z*B*I*l*sin(alpha)", "Gesuchtes leer lassen", NEL(VLK), VLK, NEL(GLK), GLK, 0 },
-    { "Kraft zwischen 2 Leitern", "F = mu0*I1*I2*l/(2*pi*r)", "Gesuchtes leer lassen", NEL(VZL), VZL, NEL(GZL), GZL, 0 },
-    { "Lorentzkraft", "F = q*v*B*sin(alpha)", "Gesuchtes leer lassen", NEL(VLO), VLO, NEL(GLO), GLO, 0 },
-    { "Induktionsspannung", "u = N*dPhi/dt  oder  u = L*dI/dt", "Gesuchtes leer lassen", NEL(VIN), VIN, NEL(GIN), GIN, 0 },
-    { "Generator / bewegter Leiter", "U = z*B*l*v,  v = pi*d*n/60", "Gesuchtes leer lassen", NEL(VGE), VGE, NEL(GGE), GGE, 0 },
-    { "Mechanik-Formeln", "Epot=mgh Ekin=mv^2/2 W=Fs", "P=W/t=Fv F=ma v=at", K_ANZ, VME, NEL(GME), GME, 0 },
+static const lsys_t SYS[LS_SPULE_ERSTE] = {
+    { "Magnetkreis / Spule", "Bekanntes eintragen, Rest leer.", "Ringkern: Da, Di; rund: d", M_ANZ, VMAG, NEL(GMAG), GMAG, 1, 0, { NULL } },
+    { "Kraft auf Leiter", "F = z*B*I*l*sin(alpha)", "Gesuchtes leer lassen", NEL(VLK), VLK, NEL(GLK), GLK, 0, 0, { NULL } },
+    { "Kraft zwischen 2 Leitern", "F = mu0*I1*I2*l/(2*pi*r)", "Gesuchtes leer lassen", NEL(VZL), VZL, NEL(GZL), GZL, 0, 0, { NULL } },
+    { "Lorentzkraft", "F = q*v*B*sin(alpha)", "Gesuchtes leer lassen", NEL(VLO), VLO, NEL(GLO), GLO, 0, 0, { NULL } },
+    { "Induktionsspannung", "u = N*dPhi/dt  oder  u = L*dI/dt", "Gesuchtes leer lassen", NEL(VIN), VIN, NEL(GIN), GIN, 0, 0, { NULL } },
+    { "Generator / bewegter Leiter", "U = z*B*l*v,  v = pi*d*n/60", "Gesuchtes leer lassen", NEL(VGE), VGE, NEL(GGE), GGE, 0, 0, { NULL } },
+    { "Mechanik-Formeln", "Epot=mgh Ekin=mv^2/2 W=Fs", "P=W/t=Fv F=ma v=at", K_ANZ, VME, NEL(GME), GME, 0, 0, { NULL } },
 };
-const lsys_t *l_system(int nr) { return (nr >= 0 && nr < LS_ANZAHL) ? &SYS[nr] : NULL; }
+
+/* ================================================================== */
+/* Spulenformen (Induktivitaet). Die Gleichungen stehen hier als Text  */
+/* ("L = N^2*mu0*mur*A/l") und werden beim ersten Aufruf in lgl_t      */
+/* uebersetzt. Erlaubt: Produkt/Quotient mit ^2 und /(...),            */
+/* Summe "a = b + c" und "y = ln(a/b)". Namen mit Sonderzeichen in {}. */
+/* mu0, pi, 2, 4, 8 sind Konstanten und werden automatisch angelegt.   */
+/* ================================================================== */
+#define V_N    { "N", "", "Windungszahl N", 0, 0, 0 }
+#define V_I    { "I", "A", "Strom I (A)", 0, 0, 0 }
+#define V_L    { "L", "H", "Induktivitaet L (H)", 0, 0, 0 }
+#define V_A    { "A", "m^2", "Querschnitt A (cm^2)", LV_FLAECHE, 1e-4, 0 }
+#define V_MUR1 { "mur", "", "mu_r (leer = 1, Luft)", 0, 0, 1 }
+#define V_MUR  { "mur", "", "mu_r Eisen", 0, 0, 0 }
+#define V_AL   { "AL", "H", "AL = L/N^2 (H)", 0, 0, 0 }
+#define V_RM   { "Rm", "A/Vs", "Rm gesamt (A/Vs)", 0, 0, 0 }
+#define V_TH   { "Theta", "A", "Durchflutung (A)", 0, 0, 0 }
+#define V_H    { "H", "A/m", "Feldstaerke H (A/m)", 0, 0, 0 }
+#define V_B    { "B", "T", "Flussdichte B (T)", 0, 0, 0 }
+#define V_PHI  { "Phi", "Wb", "Fluss Phi (Wb)", 0, 0, 0 }
+#define V_W    { "W", "J", "Energie W (J)", 0, 0, 0 }
+#define V_D    { "d", "m", "Kerndurchmesser d", 0, 0, 0 }
+/* nur mit Luftspalt */
+#define V_S    { "s", "m", "Luftspalt s (m)", 0, 0, 0 }
+#define V_LFE  { "lFe", "m", "Eisenlaenge lFe (m)", 0, 0, 0 }
+#define V_LM   { "lm", "m", "lm = lFe + s (m)", 0, 0, 0 }
+#define V_L0   { "L0", "H", "L0 ohne Spalt (H)", 0, 0, 0 }
+#define V_K    { "L/L0", "", "Verhaeltnis L/L0", 0, 0, 0 }
+#define V_MUE  { "mueff", "", "mu_eff", 0, 0, 0 }
+#define V_RMFE { "RmFe", "A/Vs", "Rm Eisen (A/Vs)", 0, 0, 0 }
+#define V_RML  { "RmL", "A/Vs", "Rm Spalt (A/Vs)", 0, 0, 0 }
+#define V_HFE  { "HFe", "A/m", "H im Eisen (A/m)", 0, 0, 0 }
+#define V_HL   { "HL", "A/m", "H im Spalt (A/m)", 0, 0, 0 }
+#define V_HILF(n, e) { n, e, NULL, LV_HILFE, 0, 0 }
+#define V_SPALT_HILF V_HILF("le", "m"), V_HILF("lers", "m"), V_HILF("VFe", "A"), V_HILF("VL", "A")
+/* Ringkern */
+#define V_DA   { "Da", "m", "Ringkern aussen Da", 0, 0, 0 }
+#define V_DI   { "Di", "m", "Ringkern innen Di", 0, 0, 0 }
+#define V_DM   { "dm", "m", "mittl. Durchm. dm", 0, 0, 0 }
+#define V_KH   { "h", "m", "eckig: Kernhoehe h", 0, 0, 0 }
+#define V_KB   { "b", "m", "eckig: Kernbreite b", 0, 0, 0 }
+/* Eisenkern mit quadratischem Querschnitt */
+#define V_KA   { "a", "m", "Kernseite a (quadr.)", 0, 0, 0 }
+#define V_BA   { "ba", "m", "Kern aussen Breite", 0, 0, 0 }
+#define V_HA   { "ha", "m", "Kern aussen Hoehe", 0, 0, 0 }
+
+/* ohne Luftspalt: l = mittlere Feldlinienlaenge */
+#define GL_OHNE \
+    "Theta = N*I", "L = N^2*mu0*mur*A/l", "Rm = l/(mu0*mur*A)", "AL = 1/Rm", "L = N^2*AL", \
+    "H = Theta/l", "B = mu0*mur*H", "Phi = B*A", "L = N*Phi/I", "W = L*I^2/2"
+/* mit Luftspalt: le = lFe/mur (Eisenweg als gleichwertige Luftlaenge), lers = le + s */
+#define GL_SPALT \
+    "Theta = N*I", "le = lFe/mur", "lers = le + s", "L = N^2*mu0*A/lers", \
+    "RmFe = lFe/(mu0*mur*A)", "RmL = s/(mu0*A)", "Rm = RmFe + RmL", "AL = 1/Rm", "L = N^2*AL", \
+    "L0 = N^2*mu0*mur*A/lFe", "{L/L0} = L/L0", "{L/L0} = le/lers", "lm = lFe + s", "mueff = lm/lers", \
+    "Phi = Theta/Rm", "B = Phi/A", "HFe = B/(mu0*mur)", "HL = B/mu0", "VFe = HFe*lFe", "VL = HL*s", \
+    "Theta = VFe + VL", "L = N*Phi/I", "W = L*I^2/2"
+#define F_SPALT1 "L = " FR_AUF "N^2*mu0*A" FR_STRICH "lFe/mur + s" FR_ZU
+#define F_SPALT2 "Rm = RmFe + RmL (Reihe), L = N^2/Rm"
+#define F_SPALT3 "RmFe = " FR_AUF "lFe" FR_STRICH "mu0*mur*A" FR_ZU "   RmL = " FR_AUF "s" FR_STRICH "mu0*A" FR_ZU
+#define F_SPALT4 FR_AUF "L" FR_STRICH "L0" FR_ZU " = " FR_AUF "1" FR_STRICH "1 + mur*s/lFe" FR_ZU "  (L/L0 = 1/2: s = lFe/mur)"
+
+static const lvar_t VZYL[] = { V_N, V_I, { "l", "m", "Spulenlaenge l (m)", 0, 0, 0 }, { "d", "m", "Spulendurchm. d (m)", 0, 0, 0 },
+                               V_A, V_MUR1, V_L, V_AL, V_RM, V_TH, V_H, V_B, V_PHI, V_W };
+static const char *const GZYL[] = { "A = pi*d^2/4", GL_OHNE, NULL };
+static const lvar_t VZYLS[] = { V_N, V_I, V_S, V_LFE, V_MUR, { "d", "m", "Kerndurchm. d (m)", 0, 0, 0 }, V_A, V_LM,
+                                V_L, V_L0, V_K, V_MUE, V_AL, V_RM, V_RMFE, V_RML, V_TH, V_PHI, V_B, V_HFE, V_HL, V_W, V_SPALT_HILF };
+static const char *const GZYLS[] = { "A = pi*d^2/4", GL_SPALT, NULL };
+static const lvar_t VRING[] = { V_N, V_I, V_DA, V_DI, V_DM, V_D, V_KH, V_KB, { "l", "m", "Feldlinienl. l=lm", 0, 0, 0 },
+                                V_A, V_MUR1, V_L, V_AL, V_RM, V_TH, V_H, V_B, V_PHI, V_W };
+static const char *const GRING[] = { "l = pi*dm", "A = pi*d^2/4", "A = h*b", GL_OHNE, NULL };
+static const lvar_t VRINGS[] = { V_N, V_I, V_S, V_LFE, V_MUR, V_DA, V_DI, V_DM, V_D, V_KH, V_KB, V_A, V_LM,
+                                 V_L, V_L0, V_K, V_MUE, V_AL, V_RM, V_RMFE, V_RML, V_TH, V_PHI, V_B, V_HFE, V_HL, V_W, V_SPALT_HILF };
+static const char *const GRINGS[] = { "lm = pi*dm", "A = pi*d^2/4", "A = h*b", GL_SPALT, NULL };
+static const lvar_t VKERN[] = { V_N, V_I, V_KA, V_BA, V_HA, { "l", "m", "mittl. Eisenweg l", 0, 0, 0 }, V_A, V_MUR,
+                                V_L, V_AL, V_RM, V_TH, V_H, V_B, V_PHI, V_W };
+static const char *const GKERN[] = { "A = a^2", GL_OHNE, NULL };
+static const lvar_t VKERNS[] = { V_N, V_I, V_S, V_LFE, V_MUR, V_KA, V_BA, V_HA, V_A, V_LM,
+                                 V_L, V_L0, V_K, V_MUE, V_AL, V_RM, V_RMFE, V_RML, V_TH, V_PHI, V_B, V_HFE, V_HL, V_W, V_SPALT_HILF };
+static const char *const GKERNS[] = { "A = a^2", GL_SPALT, NULL };
+static const lvar_t VDOP[] = { { "l", "m", "Leitungslaenge l (m)", 0, 0, 0 }, { "a", "m", "Abstand a (Mitte)", 0, 0, 0 },
+                               { "d", "m", "Leiterdurchmesser d", 0, 0, 0 }, { "r", "m", "oder Radius r", 0, 0, 0 }, V_MUR1,
+                               { "L", "H", "L gesamt (H)", 0, 0, 0 }, { "La", "H", "L aussen (H)", 0, 0, 0 },
+                               { "Li", "H", "L innen (H)", 0, 0, 0 }, { "L'", "H/m", "Belag L' (H/m)", 0, 0, 0 },
+                               V_HILF("ln(a/r)", "") };
+static const char *const GDOP[] = { "d = 2*r", "{ln(a/r)} = ln(a/r)", "La = mu0*mur*l*{ln(a/r)}/pi", "Li = mu0*l/(4*pi)",
+                                    "L = La + Li", "{L'} = L/l", NULL };
+static const lvar_t VKOAX[] = { { "l", "m", "Kabellaenge l (m)", 0, 0, 0 }, { "D", "m", "Aussenleiter innen D", 0, 0, 0 },
+                                { "d", "m", "Innenleiter d", 0, 0, 0 }, V_MUR1,
+                                { "L", "H", "L gesamt (H)", 0, 0, 0 }, { "La", "H", "L aussen (H)", 0, 0, 0 },
+                                { "Li", "H", "L innen (H)", 0, 0, 0 }, { "L'", "H/m", "Belag L' (H/m)", 0, 0, 0 },
+                                V_HILF("ln(D/d)", "") };
+static const char *const GKOAX[] = { "{ln(D/d)} = ln(D/d)", "La = mu0*mur*l*{ln(D/d)}/(2*pi)", "Li = mu0*l/(8*pi)",
+                                     "L = La + Li", "{L'} = L/l", NULL };
+
+typedef struct {
+    const char *titel, *h1, *h2;
+    const lvar_t *var; int nv;
+    const char *const *gl;
+    const char *formel[6];
+} lspec_t;
+static const lspec_t SPEC[LS_ANZAHL - LS_SPULE_ERSTE] = {
+    { "Zylinderspule", "Luft oder Eisen (mu_r) ohne Spalt", "Bekanntes eintragen, Rest leer",
+      VZYL, NEL(VZYL), GZYL,
+      { "L = " FR_AUF "N^2*mu0*mur*A" FR_STRICH "l" FR_ZU "   A = " FR_AUF "pi*d^2" FR_STRICH "4" FR_ZU,
+        "Rm = " FR_AUF "l" FR_STRICH "mu0*mur*A" FR_ZU "   L = " FR_AUF "N^2" FR_STRICH "Rm" FR_ZU " = N^2*AL",
+        "H = " FR_AUF "N*I" FR_STRICH "l" FR_ZU "  B = mu0*mur*H  Phi = B*A  L = " FR_AUF "N*Phi" FR_STRICH "I" FR_ZU } },
+    { "Zylinderspule + Luftspalt", "Eisenkern lFe mit Luftspalt s", "Bekanntes eintragen, Rest leer",
+      VZYLS, NEL(VZYLS), GZYLS, { F_SPALT1, F_SPALT2, F_SPALT3, F_SPALT4 } },
+    { "Ringspule (Toroid)", "Da und Di, oder dm, oder l = lm", "Kern rund: d; eckig: h (b aus Da, Di)",
+      VRING, NEL(VRING), GRING,
+      { "L = " FR_AUF "N^2*mu0*mur*A" FR_STRICH "lm" FR_ZU "   lm = pi*dm = 2*pi*rm",
+        "dm = " FR_AUF "Da + Di" FR_STRICH "2" FR_ZU "   A = " FR_AUF "pi*d^2" FR_STRICH "4" FR_ZU " oder A = h*b",
+        "Rm = " FR_AUF "lm" FR_STRICH "mu0*mur*A" FR_ZU "   L = " FR_AUF "N^2" FR_STRICH "Rm" FR_ZU } },
+    { "Ringspule + Luftspalt", "z.B. N=1000, lFe=5c, mur=2000,", "L/L0 = 0.5  ->  s gesucht",
+      VRINGS, NEL(VRINGS), GRINGS, { F_SPALT1, F_SPALT2, F_SPALT3, F_SPALT4, "lm = pi*dm = lFe + s" } },
+    { "Eisenkern (quadratisch)", "Kern a*a; l direkt oder aus", "Aussenmassen ba, ha und a",
+      VKERN, NEL(VKERN), GKERN,
+      { "L = " FR_AUF "N^2*mu0*mur*A" FR_STRICH "l" FR_ZU "   A = a^2",
+        "l = 2*(ba - a) + 2*(ha - a)  (Mitte des Kerns)",
+        "Rm = " FR_AUF "l" FR_STRICH "mu0*mur*A" FR_ZU "   L = " FR_AUF "N^2" FR_STRICH "Rm" FR_ZU } },
+    { "Eisenkern + Luftspalt", "Kern a*a, Spalt s", "lFe direkt oder aus ba, ha, a",
+      VKERNS, NEL(VKERNS), GKERNS, { F_SPALT1, F_SPALT2, F_SPALT3, F_SPALT4, "A = a^2   lm = 2*(ba-a) + 2*(ha-a) = lFe + s" } },
+    { "Doppelleitung", "zwei parallele Leiter, Hin+Rueck", "a = Mittenabstand, r = d/2",
+      VDOP, NEL(VDOP), GDOP,
+      { "L = " FR_AUF "mu0*l" FR_STRICH "pi" FR_ZU "*(mur*ln" FR_AUF "a" FR_STRICH "r" FR_ZU " + " FR_AUF "1" FR_STRICH "4" FR_ZU ")",
+        "La = " FR_AUF "mu0*mur*l" FR_STRICH "pi" FR_ZU "*ln" FR_AUF "a" FR_STRICH "r" FR_ZU "  (Feld aussen)",
+        "Li = " FR_AUF "mu0*l" FR_STRICH "4*pi" FR_ZU "  (Feld in beiden Leitern)",
+        "Ohne Innenfeld (duenne Leiter, hohe f): L = La" } },
+    { "Koaxialkabel", "D = Innendurchm. Aussenleiter", "d = Durchmesser Innenleiter",
+      VKOAX, NEL(VKOAX), GKOAX,
+      { "L = " FR_AUF "mu0*l" FR_STRICH "2*pi" FR_ZU "*(mur*ln" FR_AUF "D" FR_STRICH "d" FR_ZU " + " FR_AUF "1" FR_STRICH "4" FR_ZU ")",
+        "La = " FR_AUF "mu0*mur*l" FR_STRICH "2*pi" FR_ZU "*ln" FR_AUF "D" FR_STRICH "d" FR_ZU "  (Feld im Dielektrikum)",
+        "Li = " FR_AUF "mu0*l" FR_STRICH "8*pi" FR_ZU "  (Feld im Innenleiter)",
+        "Ohne Innenfeld (hohe f, Skineffekt): L = La" } },
+};
+
+#define MAXGLS 32
+static lvar_t SPV[LS_ANZAHL - LS_SPULE_ERSTE][LMAXV];
+static lgl_t SPG[LS_ANZAHL - LS_SPULE_ERSTE][MAXGLS];
+static lsys_t SPS[LS_ANZAHL - LS_SPULE_ERSTE];
+static int GEBAUT = 0;
+static const char *BAUFEHLER = NULL;
+
+static const struct { const char *n; double w; } KONSTANTEN[] = {
+    { "mu0", MU0 }, { "pi", PI_ }, { "2", 2 }, { "4", 4 }, { "8", 8 },
+};
+
+static void b_leer(const char **p) { while (**p == ' ') (*p)++; }
+/* Namen lesen: Buchstaben, Ziffern, _ und ' oder alles in {} */
+static int b_token(const char **p, const char **n, int *len)
+{
+    b_leer(p);
+    const char *s = *p;
+    if (*s == '{') {
+        const char *e = strchr(s, '}');
+        if (!e) return 0;
+        *n = s + 1; *len = (int)(e - s - 1); *p = e + 1;
+        return *len > 0;
+    }
+    while ((*s >= 'a' && *s <= 'z') || (*s >= 'A' && *s <= 'Z') || (*s >= '0' && *s <= '9') || *s == '_' || *s == '\'') s++;
+    *n = *p; *len = (int)(s - *p); *p = s;
+    return *len > 0;
+}
+/* Index der Groesse mit diesem Namen; Konstanten werden bei Bedarf angehaengt */
+static int b_name(lsys_t *S, lvar_t *V, const char *n, int len)
+{
+    for (int i = 0; i < S->nv; i++) if ((int)strlen(V[i].name) == len && !strncmp(V[i].name, n, len)) return i;
+    for (int k = 0; k < NEL(KONSTANTEN); k++)
+        if ((int)strlen(KONSTANTEN[k].n) == len && !strncmp(KONSTANTEN[k].n, n, len)) {
+            if (S->nv >= LMAXV) return -1;
+            lvar_t c = { KONSTANTEN[k].n, "", NULL, LV_KONST, 0, KONSTANTEN[k].w };
+            V[S->nv] = c;
+            return S->nv++;
+        }
+    return -1;
+}
+static int b_var(lsys_t *S, lvar_t *V, const char **p, lgl_t *g, int *k, int e)
+{
+    const char *n; int len;
+    if (*k >= 9 || !b_token(p, &n, &len)) return 1;
+    int i = b_name(S, V, n, len);
+    if (i < 0) return 1;
+    g->v[*k] = (signed char)i; g->e[*k] = (signed char)e; (*k)++;
+    return 0;
+}
+/* eine Text-Gleichung in lgl_t uebersetzen; 0 = ok */
+static int b_gleichung(lsys_t *S, lvar_t *V, const char *t, lgl_t *g)
+{
+    memset(g->v, -1, sizeof g->v); memset(g->e, 0, sizeof g->e); g->typ = LG_PRODUKT;
+    const char *p = t;
+    int k = 0;
+    if (b_var(S, V, &p, g, &k, 1)) return 1;
+    b_leer(&p);
+    if (*p++ != '=') return 1;
+    b_leer(&p);
+    if (!strncmp(p, "ln(", 3)) {                     /* y = ln(a/b) */
+        g->typ = LG_LN; p += 3;
+        if (b_var(S, V, &p, g, &k, 1)) return 1;
+        if (*p++ != '/') return 1;
+        if (b_var(S, V, &p, g, &k, 1)) return 1;
+        return *p != ')';
+    }
+    if (strchr(p, '+')) {                             /* y = a + b + ... */
+        g->typ = LG_SUMME;
+        for (;;) {
+            if (b_var(S, V, &p, g, &k, 1)) return 1;
+            b_leer(&p);
+            if (*p == '+') { p++; continue; }
+            return *p != 0;
+        }
+    }
+    int nenner = 0, gruppe = 0;                       /* y = a*b^2/(c*d) */
+    for (;;) {
+        b_leer(&p);
+        if (*p == '(') { gruppe = 1; p++; continue; }
+        const char *n; int len;
+        if (!b_token(&p, &n, &len)) return 1;
+        int pot = 1;
+        if (p[0] == '^' && p[1] == '2') { pot = 2; p += 2; }
+        if (!(len == 1 && n[0] == '1')) {
+            int i = b_name(S, V, n, len);
+            if (i < 0 || k >= 9) return 1;
+            g->v[k] = (signed char)i; g->e[k++] = (signed char)(nenner ? pot : -pot);
+        }
+        b_leer(&p);
+        if (*p == ')') { gruppe = 0; p++; b_leer(&p); }
+        if (*p == 0) return 0;
+        if (*p == '*') { if (!gruppe) nenner = 0; }
+        else if (*p == '/') nenner = 1;
+        else return 1;
+        p++;
+    }
+}
+static void l_bauen(void)
+{
+    if (GEBAUT) return;
+    GEBAUT = 1;
+    for (int s = 0; s < NEL(SPEC); s++) {
+        const lspec_t *sp = &SPEC[s];
+        lsys_t *S = &SPS[s];
+        lvar_t *V = SPV[s];
+        memset(S, 0, sizeof *S);
+        S->titel = sp->titel; S->h1 = sp->h1; S->h2 = sp->h2; S->spaet = 1;
+        for (int i = 0; i < 6; i++) S->formel[i] = sp->formel[i];
+        int nv = sp->nv < LMAXV ? sp->nv : LMAXV;
+        if (sp->nv > LMAXV && !BAUFEHLER) BAUFEHLER = sp->titel;
+        memcpy(V, sp->var, (size_t)nv * sizeof *V);
+        S->nv = nv; S->var = V; S->gl = SPG[s];
+        int ng = 0;
+        for (const char *const *t = sp->gl; *t; t++) {
+            if (ng >= MAXGLS || b_gleichung(S, V, *t, &SPG[s][ng])) { if (!BAUFEHLER) BAUFEHLER = *t; continue; }
+            ng++;
+        }
+        S->ng = ng;
+    }
+}
+const char *l_baufehler(void) { l_bauen(); return BAUFEHLER; }
+const lsys_t *l_system(int nr)
+{
+    if (nr >= LS_SPULE_ERSTE && nr < LS_ANZAHL) { l_bauen(); return &SPS[nr - LS_SPULE_ERSTE]; }
+    return (nr >= 0 && nr < LS_SPULE_ERSTE) ? &SYS[nr] : NULL;
+}
 
 static double LW[LMAXV];
 static int LB[LMAXV];
@@ -267,6 +529,57 @@ static int l_loese(out_t *o, const lsys_t *S, const lgl_t *g, int jk)
     return 0;
 }
 
+/* Summe v0 = v1 + v2 + ... nach der Groesse an Stelle jk aufloesen */
+static int l_summe(out_t *o, const lsys_t *S, const lgl_t *g, int jk)
+{
+    int k = g->v[jk];
+    const lvar_t *v = &S->var[k];
+    double x = jk == 0 ? 0 : LW[g->v[0]];
+    for (int werte = 0; werte < 2; werte++) {
+        sb0();
+        if (werte) sa("   = "); else { sa(v->name); sa(" = "); }
+        int n = 0;
+        if (jk != 0) { if (werte) lwert(&S->var[g->v[0]], LW[g->v[0]]); else sa(S->var[g->v[0]].name); n++; }
+        for (int j = 1; j < 10 && g->v[j] >= 0; j++) {
+            if (j == jk) continue;
+            if (n++) sa(jk == 0 ? " + " : " - ");
+            if (werte) lwert(&S->var[g->v[j]], LW[g->v[j]]); else sa(S->var[g->v[j]].name);
+            if (werte) x += jk == 0 ? LW[g->v[j]] : -LW[g->v[j]];
+        }
+        if (!werte) { emit(o, L_FORMULA); continue; }
+        sa(" = "); lwert(v, x); emit(o, L_RESULT);
+    }
+    if (x < 0) put(o, L_INFO, "Achtung: negativ - Angaben passen nicht.");
+    LW[k] = x; LB[k] = 1;
+    return 0;
+}
+
+/* y = ln(a/b) nach y, a oder b aufloesen */
+static int l_ln(out_t *o, const lsys_t *S, const lgl_t *g, int jk)
+{
+    int y = g->v[0], a = g->v[1], b = g->v[2];
+    const lvar_t *vy = &S->var[y], *va = &S->var[a], *vb = &S->var[b];
+    double x;
+    if (jk == 0) {
+        if (LW[b] == 0 || LW[a] / LW[b] <= 0) return 1;
+        x = m_ln(LW[a] / LW[b]);
+        sb0(); sa(vy->name); sa(" = ln"); fa(); lwert(va, LW[a]); fm(); lwert(vb, LW[b]); fz(); sa(" = "); sn(x); emit(o, L_RESULT);
+        LW[y] = x;
+    } else if (jk == 1) {
+        x = LW[b] * m_exp(LW[y]);
+        sb0(); sa(va->name); sa(" = "); sa(vb->name); sa("*e^"); sa(vy->name); emit(o, L_FORMULA);
+        sb0(); sa("   = "); lwert(vb, LW[b]); sa("*e^"); sn(LW[y]); sa(" = "); lwert(va, x); emit(o, L_RESULT);
+        LW[a] = x;
+    } else {
+        x = LW[a] / m_exp(LW[y]);
+        sb0(); sa(vb->name); sa(" = "); fa(); sa(va->name); fm(); sa("e^"); sa(vy->name); fz(); emit(o, L_FORMULA);
+        sb0(); sa("   = "); fa(); lwert(va, LW[a]); fm(); sa("e^"); sn(LW[y]); fz(); sa(" = "); lwert(vb, x); emit(o, L_RESULT);
+        LW[b] = x;
+    }
+    LB[g->v[jk]] = 1;
+    return 0;
+}
+
 static int l_index(const lsys_t *S, const char *name)
 {
     for (int i = 0; i < S->nv; i++) if (!strcmp(S->var[i].name, name)) return i;
@@ -286,7 +599,7 @@ int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int ws)
         LB[i] = 0; LW[i] = 0;
         if (v->art == LV_KONST) { LW[i] = v->wert; LB[i] = 1; continue; }
         if (bekannt[i]) { LW[i] = wert[i]; LB[i] = 1; }
-        else if (v->wert != 0) {
+        else if (v->wert != 0 && !S->spaet) {
             LW[i] = v->wert; LB[i] = 1;
             sb0(); sa(v->name); sa(" = "); lwert(v, v->wert); sa(" angenommen (Feld leer)"); emit(o, L_INFO);
             continue;
@@ -296,19 +609,40 @@ int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int ws)
     }
     if (!ngeg) { put(o, L_RESULT, "Nichts eingegeben."); return 1; }
     if (S->kennlinie && ws) { sb0(); sa("Kennlinie: "); sa(ws_name(ws)); sa(" (abgelesen, ca.)"); emit(o, L_INFO); }
+    if (S->formel[0]) {
+        put(o, L_HEAD, "Formeln");
+        for (int i = 0; i < 6 && S->formel[i]; i++) put(o, L_FORMULA, S->formel[i]);
+    }
     put(o, L_HEAD, "Rechenweg");
     /* Ringkern: Aussen- und Innendurchmesser -> mittlerer Durchmesser und Kernquerschnitt */
     int iDa = l_index(S, "Da"), iDi = l_index(S, "Di");
     if (iDa >= 0 && iDi >= 0 && LB[iDa] && LB[iDi]) {
-        int idm = l_index(S, "dm"), id = l_index(S, "d");
+        int idm = l_index(S, "dm"), id = l_index(S, "d"), ih = l_index(S, "h"), ib = l_index(S, "b"), iA = l_index(S, "A");
         put(o, L_INFO, "Ringkern: Mitte und Querschnitt aus Da, Di");
-        if (!LB[idm]) {
+        if (idm >= 0 && !LB[idm]) {
             LW[idm] = (LW[iDa] + LW[iDi]) / 2; LB[idm] = 1;
             sb0(); sa("dm = "); fa(); sa("Da + Di"); fm(); sa("2"); fz(); sa(" = "); sv(LW[idm], "m"); emit(o, L_RESULT);
         }
-        if (!LB[id]) {
+        if (ih >= 0 && ib >= 0 && LB[ih]) {
+            if (!LB[ib]) {
+                LW[ib] = (LW[iDa] - LW[iDi]) / 2; LB[ib] = 1;
+                sb0(); sa("b = "); fa(); sa("Da - Di"); fm(); sa("2"); fz(); sa(" = "); sv(LW[ib], "m"); sa(" (Kern eckig)"); emit(o, L_RESULT);
+            }
+        } else if (id >= 0 && !LB[id] && !(iA >= 0 && LB[iA])) {
             LW[id] = (LW[iDa] - LW[iDi]) / 2; LB[id] = 1;
             sb0(); sa("d = "); fa(); sa("Da - Di"); fm(); sa("2"); fz(); sa(" = "); sv(LW[id], "m"); sa(" (Kern rund)"); emit(o, L_RESULT);
+        }
+    }
+    /* Rechteck-Kern: mittlere Feldlinienlaenge aus Aussenmassen und Schenkelbreite a */
+    int iba = l_index(S, "ba"), iha = l_index(S, "ha"), ia = l_index(S, "a");
+    if (iba >= 0 && iha >= 0 && ia >= 0 && LB[iba] && LB[iha] && LB[ia]) {
+        int il = l_index(S, "lm");
+        if (il < 0) il = l_index(S, "l");
+        if (il >= 0 && !LB[il]) {
+            LW[il] = 2 * (LW[iba] - LW[ia]) + 2 * (LW[iha] - LW[ia]); LB[il] = 1;
+            sb0(); sa(S->var[il].name); sa(" = 2*(ba - a) + 2*(ha - a)"); emit(o, L_FORMULA);
+            sb0(); sa("   = 2*("); sv(LW[iba], "m"); sa(" - "); sv(LW[ia], "m"); sa(") + 2*("); sv(LW[iha], "m"); sa(" - ");
+            sv(LW[ia], "m"); sa(") = "); sv(LW[il], "m"); emit(o, L_RESULT);
         }
     }
     int iB = l_index(S, "B"), iH = l_index(S, "H");
@@ -320,7 +654,8 @@ int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int ws)
             int offen = 0, jk = -1;
             for (int j = 0; j < 10 && g->v[j] >= 0; j++) if (!LB[g->v[j]]) { offen++; jk = j; }
             if (offen != 1) continue;
-            if (l_loese(o, S, g, jk)) { fehler = 1; continue; }
+            int r = g->typ == LG_SUMME ? l_summe(o, S, g, jk) : g->typ == LG_LN ? l_ln(o, S, g, jk) : l_loese(o, S, g, jk);
+            if (r) { fehler = 1; continue; }
             weiter = 1;
         }
         if (!weiter && S->kennlinie && ws && iB >= 0 && iH >= 0) {
@@ -333,6 +668,15 @@ int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int ws)
                 sb0(); sa("   (= "); sn(LW[iH] / 100); sa(" A/cm)"); emit(o, L_INFO);
             }
         }
+        if (!weiter && S->spaet) {      /* Vorgabe (z.B. mu_r = 1) erst jetzt nehmen */
+            for (int i = 0; i < S->nv; i++) {
+                const lvar_t *v = &S->var[i];
+                if (v->art == LV_KONST || LB[i] || v->wert == 0) continue;
+                LW[i] = v->wert; LB[i] = 1; weiter = 1;
+                sb0(); sa(v->name); sa(" = "); lwert(v, v->wert); sa(" angenommen (Feld leer)"); emit(o, L_INFO);
+                break;
+            }
+        }
         if (!weiter) break;
     }
     if (fehler) put(o, L_INFO, "Eine Gleichung hatte eine Division durch 0.");
@@ -343,7 +687,16 @@ int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int ws)
         for (int j = 0; j < 10 && g->v[j] >= 0; j++) {
             double x = lzahl(S, g->v[j]);
             if (!LB[g->v[j]] || x == 0) { ok = 0; break; }
-            p *= pw(x, g->e[j]);
+            if (g->typ == LG_PRODUKT) p *= pw(x, g->e[j]);
+        }
+        if (ok && g->typ == LG_SUMME) {
+            double sum = 0;
+            for (int j = 1; j < 10 && g->v[j] >= 0; j++) sum += LW[g->v[j]];
+            p = sum / LW[g->v[0]];
+        } else if (ok && g->typ == LG_LN) {
+            double q = LW[g->v[1]] / LW[g->v[2]];
+            double y = LW[g->v[0]];
+            p = q > 0 ? 1 + (m_ln(q) - y) / (eabs(y) > 1 ? eabs(y) : 1) : 0;
         }
         if (ok && eabs(p - 1) > 0.03) {
             sb0(); sa("Achtung: Angaben widersprechen sich bei ");
@@ -354,7 +707,7 @@ int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int ws)
     int offen = 0;
     for (int i = 0; i < S->nv; i++) {
         const lvar_t *v = &S->var[i];
-        if (v->art == LV_KONST) continue;
+        if (v->art == LV_KONST || v->art == LV_HILFE) continue;
         sb0(); sa(v->name); sa(" = ");
         if (LB[i]) { lwert(v, LW[i]); if (v->art == LV_SIN) sa(" Grad"); emit(o, L_TEXT); }
         else { offen++; sa("?"); emit(o, L_INFO); }
@@ -986,11 +1339,42 @@ static const char *const T6[] = {
     "Feta_ges = eta1*eta2*...",
     "Ig = 9.81 m/s^2, 1 l Wasser = 1 kg",
     NULL };
+static const char *const T7[] = {
+    "HInduktivitaet einer Spule",
+    "TMit Eisenkern ist L nicht konstant,",
+    "Tweil mu_r von H (also vom Strom) abhaengt.",
+    "H1. Weg: ueber die Feldgroessen",
+    "FH = " FR_AUF "N*I" FR_STRICH "lm" FR_ZU " = " FR_AUF "Theta" FR_STRICH "lm" FR_ZU "   B = mu0*mur*H",
+    "FPhi = B*A    L = " FR_AUF "N*Phi" FR_STRICH "I" FR_ZU,
+    "H2. Weg: magn. Widerstand / Leitwert",
+    "TMagnetkreis in Teilwiderstaende Rm bzw.",
+    "TTeilleitwerte Gm zerlegen:",
+    "FReihe: Rm_ges = Rm1 + Rm2 + ...",
+    "FParallel: Gm_ges = Gm1 + Gm2 + ...",
+    "FL = " FR_AUF "N^2" FR_STRICH "Rm_ges" FR_ZU " = N^2*Gm_ges",
+    "HSpulenformen",
+    "FZylinderspule: L = " FR_AUF "N^2*mu0*mur*A" FR_STRICH "l" FR_ZU ",  A = " FR_AUF "pi*d^2" FR_STRICH "4" FR_ZU,
+    "FRingspule: L = " FR_AUF "N^2*mu0*mur*A" FR_STRICH "2*pi*rm" FR_ZU ",  rm = " FR_AUF "ri + ra" FR_STRICH "2" FR_ZU,
+    "FMit Luftspalt: L = " FR_AUF "N^2*mu0*A" FR_STRICH "lFe/mur + s" FR_ZU,
+    "F" FR_AUF "L" FR_STRICH "L0" FR_ZU " = " FR_AUF "1" FR_STRICH "1 + mur*s/lFe" FR_ZU "   halbe L bei s = " FR_AUF "lFe" FR_STRICH "mur" FR_ZU,
+    "FDoppelleitung: L = " FR_AUF "mu0*l" FR_STRICH "pi" FR_ZU "*(mur*ln" FR_AUF "a" FR_STRICH "r" FR_ZU " + " FR_AUF "1" FR_STRICH "4" FR_ZU ")",
+    "FKoax: L = " FR_AUF "mu0*l" FR_STRICH "2*pi" FR_ZU "*(mur*ln" FR_AUF "D" FR_STRICH "d" FR_ZU " + " FR_AUF "1" FR_STRICH "4" FR_ZU ")",
+    "I+1/4 = Feld im Leiter; bei hoher f weglassen.",
+    "HErsatzschaltbild Spule mit Luftspalt",
+    "TWie ein Stromkreis: Quelle Theta = N*I",
+    "T(statt U), RmFe und RmL in Reihe (statt R),",
+    "TPhi fliesst durch beide (statt I).",
+    "FTheta = Phi*RmFe + Phi*RmL = HFe*lFe + HL*s",
+    "TRmL ist trotz kleinem s meist viel groesser",
+    "Tals RmFe, weil mu_r(Luft) = 1 ist.",
+    "TDadurch wird L kleiner, aber konstanter",
+    "T(weniger abhaengig von mu_r und vom Strom).",
+    NULL };
 static const seite_t SEITEN[] = {
     { "Fragen 1-3, 5: Magnet, Feld", T0 }, { "Fragen 4, 6, 7: Groessen, L", T1 },
     { "Fragen 8, 9: Stoffe, Hysterese", T2 }, { "Fragen 10-13: Kraefte", T3 },
     { "Werkstoffe (Hysterese-Blatt)", T4 }, { "Magnetkreis, Luftspalt", T5 },
-    { "Arbeit, Energie, Leistung", T6 },
+    { "Arbeit, Energie, Leistung", T6 }, { "Spulen, Induktivitaet L", T7 },
 };
 int et5_theorie(out_t *o, int s)
 {

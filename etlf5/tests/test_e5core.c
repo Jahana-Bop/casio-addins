@@ -99,6 +99,32 @@ int main(void)
     { double e[2] = { 0.9, 0.8 };
       RUN("Kette", et5_kette(&O, 2, e, 0, 0)); expect("= 0.72"); }
 
+    /* ---------- Spulenformen (Induktivitaet) ---------- */
+    if (l_baufehler()) { printf("!!! Gleichung nicht lesbar: %s\n", l_baufehler()); fails++; }
+    /* Aufgabe 2 (Toroid mit Luftspalt): L halbiert sich bei s = lFe/mur = 25 um */
+    sys(LS_RING_SPALT); set("N", 1000); set("lFe", 0.05); set("mur", 2000); set("L/L0", 0.5);
+    RUN("Toroid Aufg. 2", l_rechne(&O, LS_RING_SPALT, W, B_, 0)); expect("s = lers - le"); expect("= 25 um"); expect("1000.5");
+    expect("lFe/mur + s");
+    sys(LS_RING_SPALT); set("N", 1000); set("lFe", 0.05); set("mur", 2000); set("s", 25e-6); set("A", 1e-4);
+    RUN("Toroid mit A", l_rechne(&O, LS_RING_SPALT, W, B_, 0)); expect("L = 2.513"); expect("L0 = 5.026"); expect("L/L0 = 0.5");
+    sys(LS_ZYL); set("N", 100); set("l", 0.03); set("d", 0.015);
+    RUN("Zylinderspule Luft", l_rechne(&O, LS_ZYL, W, B_, 0)); expect("mur = 1 angenommen"); expect("74.02"); expect("pi*d^2");
+    sys(LS_RING); set("N", 280); set("I", 0.2); set("Da", 0.064); set("Di", 0.022); set("mur", 480);
+    RUN("Ringspule rund", l_rechne(&O, LS_RING, W, B_, 0)); expect("= 43 mm"); expect("3.4636 cm^2"); expect("121.2");
+    sys(LS_RING); set("N", 100); set("Da", 0.06); set("Di", 0.04); set("h", 0.01);
+    RUN("Ringspule eckig", l_rechne(&O, LS_RING, W, B_, 0)); expect("(Kern eckig)"); expect("A = 1 cm^2"); expect("= 8 uH");
+    sys(LS_KERN); set("N", 500); set("a", 0.02); set("ba", 0.1); set("ha", 0.08); set("mur", 1000);
+    RUN("Eisenkern", l_rechne(&O, LS_KERN, W, B_, 0)); expect("= 280 mm"); expect("4 cm^2"); expect("448.8 mH");
+    sys(LS_KERN_SPALT); set("N", 500); set("a", 0.02); set("ba", 0.1); set("ha", 0.08); set("mur", 1000); set("s", 1e-3);
+    RUN("Eisenkern + Spalt", l_rechne(&O, LS_KERN_SPALT, W, B_, 0)); expect("lFe = lm - s"); expect("98.25"); expect("Rm = RmFe + RmL");
+    sys(LS_DOPPEL); set("l", 1); set("a", 0.01); set("d", 0.002);
+    RUN("Doppelleitung", l_rechne(&O, LS_DOPPEL, W, B_, 0)); expect("= 1 mm"); expect("2.3026"); expect("921.03 nH"); expect("= 100 nH");
+    expect("1.021 uH");
+    sys(LS_KOAX); set("l", 1); set("D", 7.2e-3); set("d", 1.2e-3);
+    RUN("Koax", l_rechne(&O, LS_KOAX, W, B_, 0)); expect("1.7918"); expect("358.35 nH"); expect("= 50 nH"); expect("408.35 nH");
+    sys(LS_KOAX); set("l", 1); set("d", 1.2e-3); set("L", 408.3519e-9);
+    RUN("Koax rueckwaerts", l_rechne(&O, LS_KOAX, W, B_, 0)); expect("D = d*e^ln(D/d)"); expect("= 7.2 mm");
+
     /* ---------- Theorie ---------- */
     int ns = et5_theorie(NULL, 0);
     if (ns < 7) { printf("!!! Theorie-Seiten: %d\n", ns); fails++; }

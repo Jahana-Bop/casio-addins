@@ -13,7 +13,7 @@ Einzeln:
 | | Add-in | Wofür | Download |
 |---|---|---|---|
 | <img src="etlf1/assets-cg/icon-sel.png" width="69"> | **ET LF1** | Elektrotechnik LF1: Schaltungen, Teiler, Poti, Quellen, Leistung, Brücke, Zweipol, Kondensatoren | [ETLF1.g3a](../../releases/latest/download/ETLF1.g3a) |
-| <img src="etlf5/assets-cg/icon-sel.png" width="69"> | **ET LF5** | Magnetisches Feld, Spule, Luftspalt, Kräfte, Induktion, Eisenverluste, Arbeit, Energie, Leistung, Wirkungsgrad | [ETLF5.g3a](../../releases/latest/download/ETLF5.g3a) |
+| <img src="etlf5/assets-cg/icon-sel.png" width="69"> | **ET LF5** | Magnetisches Feld, Spulen und Induktivität (Zylinder, Ring, Eisenkern, Leitungen), Luftspalt, Kräfte, Induktion, Eisenverluste, Arbeit, Energie, Leistung, Wirkungsgrad | [ETLF5.g3a](../../releases/latest/download/ETLF5.g3a) |
 | <img src="messab/assets-cg/icon-sel.png" width="69"> | **ET LF2** | Messabweichung, Messunsicherheit, Statistik, Histogramm, t-Verteilung, Normalverteilung | [ETLF2.g3a](../../releases/latest/download/ETLF2.g3a) |
 | <img src="masche/assets-cg/icon-sel.png" width="69"> | **Masche** | Maschenstromanalyse mit 2 oder 3 Maschen | [MASCHE.g3a](../../releases/latest/download/MASCHE.g3a) |
 | <img src="assets-cg/icon-sel.png" width="69"> | **Quadfkt** | Quadratische Funktionen untersuchen, mit Graph | [QUADFKT.g3a](../../releases/latest/download/QUADFKT.g3a) |
@@ -52,6 +52,7 @@ Einheiten tippt ihr über die F-Tasten: F1 = k, F2 = M, F3 = m, F4 = µ, F5 = S.
 
 ### ET LF5: Magnetisches Feld, Arbeit und Energie
 - **Magnetkreis-Rechner:** Alles Bekannte eintragen, das Gesuchte leer lassen. Der Rechner findet selbst den Weg über Θ = I·N, H = Θ/l, B = μ0·μr·H, Φ = B·A, L, Rm, Gm, die magnetische Energie und die Polkraft eines Haltemagneten. Er kann auch mit dem Ringkern (Da, Di) und einem runden Querschnitt rechnen.
+- **Spulen: Induktivität L** mit einem eigenen Rechner je Spulenform: Zylinderspule, Ringspule (Toroid), Eisenkern mit quadratischem Querschnitt, jeweils mit und ohne Luftspalt, dazu Doppelleitung und Koaxialkabel. Bekannte Werte eintragen, den Rest rechnet das Add-in mit Formeln und Rechenweg aus, auch rückwärts (z. B. welcher Luftspalt s halbiert L: L/L0 = 0,5 eintragen). Beim Ringkern reichen Da und Di; beim Eisenkern reichen die Außenmaße und die Schenkelbreite a.
 - **Kennlinien:** B oder H aus den Kennlinien der Blätter (Elektroblech, hochlegiertes Elektroblech, Gusseisen, Ferrit, M800-50A, M330-50A). Die Werte sind aus den Diagrammen abgelesen, also nur ca.
 - **Eisenverluste:** Blechsorten vergleichen, PFe = p·m, Strom erhöhen (Sättigung), Hystereseverluste.
 - **Luftspalt:** μeff, Spaltlänge s, gescherte Kennlinie und benötigte Durchflutung.
@@ -59,7 +60,7 @@ Einheiten tippt ihr über die F-Tasten: F1 = k, F2 = M, F3 = m, F4 = µ, F5 = S.
 - **Induktion:** Φ(t)-Diagramm in Abschnitten mit Graph der Spannung, u = N·ΔΦ/Δt, Generator U = z·B·l·v.
 - **Arbeit und Energie (AB6):** Pendel, Energieerhaltung, Aufzug, Ablaufberg mit Reibung, Mechanik-Rechner.
 - **Leistung und Wirkungsgrad (AB7):** Bergfahrt, Wasserkraftwerk, Antriebsleistung, Pumpe, Lastprofil einer Turbine, Wirkungsgradkette.
-- **Theorie:** Antworten zu den „Fragen zum Text“, Werkstoffe, magnetischer Kreis.
+- **Theorie:** Antworten zu den „Fragen zum Text“, Werkstoffe, magnetischer Kreis, Spulenformen und Ersatzschaltbild mit Luftspalt.
 
 Längen gebt ihr in m ein, mit Vorsatz per F-Taste: F5 = c (30c = 30 cm), F3 = m (4m = 4 mm oder 4 ms). Leere Felder zählen als „gesucht“ bzw. 0.
 
