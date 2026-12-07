@@ -21,6 +21,7 @@ double m_sqrt(double x) { return qsqrt(x); }
 double m_ln(double x)
 {
     if (x <= 0) return 0;
+    if (!(x < 1e300)) return 690.8;   /* unendlich/riesig: sonst Endlosschleife */
     int k = 0;
     while (x > 2) { x /= 2; k++; }
     while (x < 1) { x *= 2; k--; }
@@ -32,6 +33,8 @@ double m_ln(double x)
 
 double m_exp(double x)
 {
+    if (x > 700) return 1e304;        /* sonst Milliarden Schleifendurchlaeufe */
+    if (x < -700) return 0;
     long long k = (long long)(x / LN2 + (x < 0 ? -0.5 : 0.5));
     double r = x - (double)k * LN2, t = 1, s = 1;
     for (int i = 1; i < 30; i++) { t *= r / i; s += t; }
@@ -95,6 +98,7 @@ void gfmt(double v, char *buf, int mode)
     double av = m_abs(v);
     int neg = v < 0;
     if (av < 1e-12) { strcpy(t, "0"); neg = 0; }
+    else if (!(av < 1e300)) { strcpy(t, "zu gross"); neg = 0; }   /* unendlich/NaN */
     else {
         int e = 0;
         double m = av;

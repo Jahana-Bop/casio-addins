@@ -79,6 +79,7 @@ jobs:
       - name: Rechenkern testen
         id: t_quadfkt
         continue-on-error: true
+        timeout-minutes: 3
         run: make -f Makefile.tests || { echo "::error title=Test fehlgeschlagen::Ordner $(basename "$PWD") - siehe Protokoll dieses Schritts"; exit 1; }
 
       - name: Add-in bauen
@@ -92,6 +93,7 @@ jobs:
       - name: MASCHE Rechenkern testen
         id: t_masche
         continue-on-error: true
+        timeout-minutes: 3
         working-directory: masche
         run: make -f Makefile.tests || { echo "::error title=Test fehlgeschlagen::Ordner $(basename "$PWD") - siehe Protokoll dieses Schritts"; exit 1; }
 
@@ -103,6 +105,7 @@ jobs:
       - name: PARABEL Aufgaben testen
         id: t_parabel
         continue-on-error: true
+        timeout-minutes: 3
         working-directory: parabel
         run: make -f Makefile.tests || { echo "::error title=Test fehlgeschlagen::Ordner $(basename "$PWD") - siehe Protokoll dieses Schritts"; exit 1; }
 
@@ -119,6 +122,7 @@ jobs:
       - name: ETLF2 (messab) Rechenkern testen
         id: t_messab
         continue-on-error: true
+        timeout-minutes: 3
         working-directory: messab
         run: make -f Makefile.tests || { echo "::error title=ETLF2-Test fehlgeschlagen::siehe Protokoll"; exit 1; }
 
@@ -130,6 +134,7 @@ jobs:
       - name: ETLF1 Rechenkern testen
         id: t_etlf1
         continue-on-error: true
+        timeout-minutes: 3
         working-directory: etlf1
         run: make -f Makefile.tests || { echo "::error title=ETLF1-Test fehlgeschlagen::siehe Protokoll"; exit 1; }
 
@@ -141,6 +146,7 @@ jobs:
       - name: ETLF5 Rechenkern testen
         id: t_etlf5
         continue-on-error: true
+        timeout-minutes: 3
         working-directory: etlf5
         run: make -f Makefile.tests || { echo "::error title=ETLF5-Test fehlgeschlagen::siehe Protokoll"; exit 1; }
 

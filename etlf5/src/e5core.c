@@ -511,6 +511,7 @@ static int l_loese(out_t *o, const lsys_t *S, const lgl_t *g, int jk)
     }
     double x = prod;
     if (ek == 2 || ek == -2) { if (prod < 0) return 1; x = m_sqrt(prod); }
+    if (!(eabs(x) < 1e100)) return 1;            /* unendlich/unsinnig gross: Angaben passen nicht */
     const lvar_t *v = &S->var[k];
     sb0();
     if (v->art == LV_SIN) { sa("sin("); sa(v->name); sa(")"); } else sa(v->name);
@@ -547,6 +548,7 @@ static int l_summe(out_t *o, const lsys_t *S, const lgl_t *g, int jk)
             if (werte) x += jk == 0 ? LW[g->v[j]] : -LW[g->v[j]];
         }
         if (!werte) { emit(o, L_FORMULA); continue; }
+        if (!(eabs(x) < 1e100)) return 1;
         sa(" = "); lwert(v, x); emit(o, L_RESULT);
     }
     if (x < 0) put(o, L_INFO, "Achtung: negativ - Angaben passen nicht.");
@@ -560,6 +562,7 @@ static int l_ln(out_t *o, const lsys_t *S, const lgl_t *g, int jk)
     int y = g->v[0], a = g->v[1], b = g->v[2];
     const lvar_t *vy = &S->var[y], *va = &S->var[a], *vb = &S->var[b];
     double x;
+    if (!(eabs(LW[y]) < 200) && jk != 0) return 1;   /* e^200 waere unsinnig gross */
     if (jk == 0) {
         if (LW[b] == 0 || LW[a] / LW[b] <= 0) return 1;
         x = m_ln(LW[a] / LW[b]);
@@ -679,7 +682,7 @@ int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int ws)
         }
         if (!weiter) break;
     }
-    if (fehler) put(o, L_INFO, "Eine Gleichung hatte eine Division durch 0.");
+    if (fehler) put(o, L_INFO, "Eine Gleichung ging nicht (durch 0 oder Werte unsinnig).");
     /* Probe: passen ueberbestimmte Angaben zusammen? */
     for (int gi = 0; gi < S->ng; gi++) {
         const lgl_t *g = &S->gl[gi];
