@@ -12,6 +12,7 @@ Einzeln:
 
 | | Add-in | Wofür | Download |
 |---|---|---|---|
+| <img src="schalt/assets-cg/icon-sel.png" width="69"> | **Schaltung** | Schaltung auf dem Bildschirm zeichnen und lösen: Maschensatz, Spannungs-/Stromteiler, Ersatzquelle, Unbekannte aus Messwerten, Wertetabelle mit Graph, Kondensatoren, Wechselstrom | [SCHALT.g3a](../../releases/latest/download/SCHALT.g3a) |
 | <img src="etlf1/assets-cg/icon-sel.png" width="69"> | **ET LF1** | Elektrotechnik LF1: Schaltungen, Teiler, Poti, Quellen, Leistung, Brücke, Zweipol, Kondensatoren | [ETLF1.g3a](../../releases/latest/download/ETLF1.g3a) |
 | <img src="etlf5/assets-cg/icon-sel.png" width="69"> | **ET LF5** | Magnetisches Feld, Spulen und Induktivität (Zylinder, Ring, Eisenkern, Leitungen), Luftspalt, Kräfte, Induktion, Eisenverluste, Arbeit, Energie, Leistung, Wirkungsgrad | [ETLF5.g3a](../../releases/latest/download/ETLF5.g3a) |
 | <img src="messab/assets-cg/icon-sel.png" width="69"> | **ET LF2** | Messabweichung, Messunsicherheit, Statistik, Histogramm, t-Verteilung, Normalverteilung | [ETLF2.g3a](../../releases/latest/download/ETLF2.g3a) |
@@ -35,6 +36,18 @@ Die Downloads werden nach jeder Änderung automatisch neu gebaut und getestet. �
 Für ein Update kopiert ihr die neue Datei einfach drüber. **Löschen** geht so: MENU → *Memory* → F1 *Storage Memory* → Datei auswählen → F1 (SEL) → F6 (DEL).
 
 ## 🧮 Was die Add-ins können
+
+### Schaltung: Schaltungsrechner zum Zeichnen
+- **Zeichnen auf einem Punkteraster:** Der Cursor springt mit den Pfeiltasten zwischen Punkt und Verbindung. Auf eine Verbindung setzt ihr mit den Ziffern ein Bauteil: 1 = R, 2 = C, 3 = L, 4 = Diode, 5 = Spannungsquelle, 6 = Stromquelle, 7 = Poti, 0 = Draht. Mit F1 (Stift) zieht ihr Drähte, EXE ändert den Wert, F4 dreht Diode und Quelle um.
+- **Rechnen (F5) mit Rechenweg:**
+  - *Werte:* alle U, I und P, Stromrichtung als Pfeile im Bild.
+  - *Masche:* Maschenstromverfahren. Die Maschen I, II, III findet der Rechner selbst. Er stellt die Gleichungen mit Namen und Zahlen auf, löst sie mit der Cramerschen Regel und rechnet die Zweigströme aus.
+  - *Teiler:* Ersatzwiderstand Schritt für Schritt (Reihe und parallel), danach Spannungs- und Stromteiler zurück bis zu jedem Bauteil.
+  - *Ersatz:* Ersatzspannungs- und Ersatzstromquelle für die Last unter dem Cursor (oder zwischen den Klemmen A und B). Dazu R<sub>i</sub>, U<sub>0</sub>, I<sub>K</sub>, Laststrom, Wirkungsgrad und Leistungsanpassung, mit Ersatzschaltbild.
+  - *Tabelle:* Ein Bauteil (R, Poti-k, Quelle) wird von … bis … durchlaufen. Ausgegeben werden U, I, P und η eines anderen Bauteils, mit Graph.
+  - *2 Messungen:* U<sub>q</sub>, R<sub>i</sub> und I<sub>K</sub> einer Quelle aus zwei Messungen, mit Kennlinie.
+- **Unbekannte:** Unter F3 Wert markiert „x?“ ein Bauteil als gesucht, „Vorgabe“ trägt einen bekannten Wert ein (U, I oder P, z. B. ein Messwert). Der Rechner bestimmt dann x. Beispiele: welches R<sub>L</sub> für eine zulässige Abweichung, welches k am Poti, R aus einer Messschaltung, R<sub>L</sub> für P = P<sub>max</sub>/2 (zwei Lösungen).
+- **Außerdem:** Kondensator-Netze (C<sub>ges</sub>, Ladung, Teilspannungen), Wechselstrom mit Z<sub>L</sub> und Z<sub>C</sub>, Diode mit Schwellspannung. Unter F6 gibt es 12 Beispiele, die meisten aus den LF1/LF2-Aufgaben.
 
 ### ET LF1: Elektrotechnik Grundlagen
 - **Schaltung als Formel:** Ihr tippt die Schaltung so ein, wie man sie aufschreibt, z. B. `R1||R2+R3`. Dabei ist F1 = R, F2 = `||` (parallel) und `+` = Reihe; Klammern sind erlaubt. Der Rechner zeigt den Rechenweg mit Bruchstrich, etwa R12 = R1·R2/(R1+R2). Gebt ihr eine Spannung oder einen Strom vor, verteilt er alle Teilströme und Teilspannungen. Verhältnisse wie U8/UE gibt er auch als Bruch aus.

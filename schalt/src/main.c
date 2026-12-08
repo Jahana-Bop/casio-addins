@@ -507,7 +507,7 @@ static void results(const char *ttl, int mitbild)
             drect(DWIDTH - 4, y0, DWIDTH - 2, y0 + h, COL_GRID);
             drect(DWIDTH - 4, by, DWIDTH - 2, by + bh, COL_HEAD);
         }
-        if (mitbild) fkey(0, "BILD");
+        if (mitbild) fkey(0, "BILD"); else if (GRAF.art) fkey(0, "GRAFIK");
         if (GRAF.art) fkey(1, "GRAFIK");
         if (ESB.ok) fkey(2, "ESB");
         if (TABELLE) fkey(3, "SPALTE");
@@ -520,6 +520,7 @@ static void results(const char *ttl, int mitbild)
         else if (e.key == KEY_LEFT) top -= vis > 1 ? vis - 1 : 1;
         else if (e.key == KEY_RIGHT) { if (top + vis < nrows) top += vis > 1 ? vis - 1 : 1; }
         else if (e.key == KEY_F1 && mitbild) bild();
+        else if (e.key == KEY_F1 && GRAF.art) grafik();
         else if (e.key == KEY_F2 && GRAF.art) grafik();
         else if (e.key == KEY_F3 && ESB.ok) esb_bild();
         else if (e.key == KEY_F4 && TABELLE) { spalte = (spalte + 1) % 4; sc_tabelle_graf(spalte); grafik(); }

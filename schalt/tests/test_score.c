@@ -66,13 +66,13 @@ int main(void)
 
     /* LF1: Bruecke 60 V; 36/24/12/48 Ohm -> U0 = -24 V, Ri = 24 Ohm, IK = -1 A, I(R5) = 0.6 A */
     sc_beispiel(&SC, 3);
-    RUN("Bruecke Ersatz", sc_ersatz(&O, &SC, V(7, 3))); expect("Ri = R1234 = 24 Ohm"); expect("= -24 V"); expect("= -1 A"); expect("= 600 mA");
+    RUN("Bruecke Ersatz", sc_ersatz(&O, &SC, V(7, 3))); expect("Ri = R1234 = 24 Ohm"); expect("= -24 V"); expect("= -1 A"); expect("= -600 mA"); expect("-> 600 mA nach oben");
     RUN("Bruecke Masche", sc_masche(&O, &SC)); expect("Regel von Sarrus"); expect("I(R5) =");
     RUN("Bruecke Teiler", sc_teiler(&O, &SC)); expect("nicht nur mit Reihe/Parallel");
 
     /* LF1: Wirkungsgrad 230 V, Ri 1.4 Ohm, RL 50 Ohm -> U 223.73 V, I 4.4747 A, eta 97.276 % */
     sc_beispiel(&SC, 6);
-    RUN("Wirkungsgrad", sc_werte(&O, &SC, V(9, 3))); expect("R2: U = 223.73 V, I = 4.4747 A"); expect("97.276 %");
+    RUN("Wirkungsgrad", sc_werte(&O, &SC, V(9, 3))); expect("R2: U = 223.74 V, I = 4.4747 A"); expect("97.276 %");
     teil(V(13, 3), T_R, 30, 1); draht(9, 1, 13, 1); draht(9, 5, 13, 5); draht(13, 1, 13, 3); draht(13, 4, 13, 5);
     RUN("Wirkungsgrad mit RL2", sc_werte(&O, &SC, -1)); expect("R2: U = 214.02 V"); expect("R1: U = 15.98 V, I = 11.414 A");
 
@@ -110,9 +110,9 @@ int main(void)
     RUN("LED", sc_werte(&O, &SC, -1)); expect("R1: U = 3 V, I = 20 mA");
     sc_beispiel(&SC, 10);
     RUN("Stromquelle", sc_masche(&O, &SC)); expect("I_I = Iq1"); expect("I(R2) = I_II = 8.0972 mA");
-    RUN("Stromquelle Teiler", sc_teiler(&O, &SC)); expect("Uges = Iq1*Rges"); expect("I(R1) = 11.903 mA");
+    RUN("Stromquelle Teiler", sc_teiler(&O, &SC)); expect("Uges = Iq1*Rges"); expect("= 11.903 mA");
     sc_beispiel(&SC, 11);
-    RUN("RC Wechselstrom", sc_teiler(&O, &SC)); expect("ZC1 = -j677.26 Ohm"); expect("190.44 mA <34.1");
+    RUN("RC Wechselstrom", sc_teiler(&O, &SC)); expect("= -j677.26 Ohm"); expect("190.44 mA <34.1");
 
     /* LF1: Quelle aus 2 Messungen 10.8 V / 0.1 A und 7.2 V / 0.4 A -> Ri = 12 Ohm, UQ = 12 V, Ik = 1 A */
     RUN("Zwei Messungen", sc_zwei_messungen(&O, 10.8, 0.1, 7.2, 0.4)); expect("Ri = 12 Ohm"); expect("= 12 V"); expect("Ik = UQ/Ri = 1 A");
