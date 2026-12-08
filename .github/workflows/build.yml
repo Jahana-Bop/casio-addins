@@ -50,7 +50,21 @@ jobs:
             Lephenixnoir/OpenLibm Vhex-Kernel-Core/fxlibc Lephenixnoir/gint
 
       - name: Suchpfad setzen
-        run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        run: |
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          SR=$("$HOME/.local/bin/fxsdk" path sysroot 2>/dev/null || true)
+          [ -n "$SR" ] || SR="$HOME/.local/share/fxsdk/sysroot"
+          echo "Sysroot: $SR"
+          echo "SYSROOT=$SR" >> "$GITHUB_ENV"
+
+      # gint mit Display-Fix zu bauen dauert gut eine Minute. Das fertige Ergebnis (Sysroot)
+      # wird zwischengespeichert; die Kontrolldatei zeigt, dass der Fix wirklich drin ist.
+      - name: gint mit Display-Fix aus dem Zwischenspeicher holen
+        id: gintcache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.SYSROOT }}
+          key: gint-badbd0fd-fix27000967-v1
 
       # Neuere fx-CG50 (z.B. mit OS 3.81) haben eine geaenderte Display-Hardware.
       # Das normale gint bekommt dort kein Bild aufs Display (schwarzer Bildschirm).
@@ -58,6 +72,7 @@ jobs:
       # durch die korrigierte Fassung aus gint-Commit 27000967 ersetzen
       # (gleiches Vorgehen wie bei PythonExtra-CG50, dort auf OS 3.81 getestet).
       - name: gint mit Display-Fix fuer neue fx-CG50 bauen
+        if: steps.gintcache.outputs.cache-hit != 'true'
         run: |
           BASE=badbd0fd2bd8ac796fd55d49b93691741bd8a139
           FIX=27000967d72d16f92ab54e7a10c7505ef85e2e85
@@ -73,6 +88,12 @@ jobs:
           grep -n 'version == 50 || version == 82' src/r61524/r61524.c
           fxsdk build-cg
           fxsdk build-cg install
+          echo "badbd0fd + Display-Fix 27000967" > "$SYSROOT/gint-displayfix-27000967.txt"
+
+      - name: Display-Fix in gint pruefen
+        run: |
+          test -f "$SYSROOT/gint-displayfix-27000967.txt" || { echo "::error title=gint ohne Display-Fix::Zwischenspeicher loeschen"; exit 1; }
+          cat "$SYSROOT/gint-displayfix-27000967.txt"
 
       # Tests des Rechenkerns am PC (Aufgaben vom Arbeitsblatt).
       # Ein Fehler hier stoppt den Bau nicht, steht aber rot im Protokoll.
@@ -154,12 +175,24 @@ jobs:
         working-directory: etlf5
         run: fxsdk build-cg
 
+      # ---------- SCHALT (Schaltungsrechner: Schaltung zeichnen und loesen) ----------
+      - name: SCHALT Rechenkern testen
+        id: t_schalt
+        continue-on-error: true
+        timeout-minutes: 3
+        working-directory: schalt
+        run: make -f Makefile.tests || { echo "::error title=SCHALT-Test fehlgeschlagen::siehe Protokoll"; exit 1; }
+
+      - name: SCHALT bauen
+        working-directory: schalt
+        run: fxsdk build-cg
+
       # Alle fertigen Add-ins in einem Download (ohne Ordner, direkt die .g3a-Dateien)
       - name: Add-ins einsammeln
         if: always()
         run: |
           mkdir -p ergebnis
-          cp -v QUADFKT.g3a masche/MASCHE.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a messab/ETLF2.g3a etlf1/ETLF1.g3a etlf5/ETLF5.g3a ergebnis/ 2>&1 || true
+          cp -v QUADFKT.g3a masche/MASCHE.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a messab/ETLF2.g3a etlf1/ETLF1.g3a etlf5/ETLF5.g3a schalt/SCHALT.g3a ergebnis/ 2>&1 || true
 
       - name: Ergebnis bereitstellen
         if: always()
@@ -178,12 +211,13 @@ jobs:
           success() && github.ref == 'refs/heads/main' &&
           steps.t_quadfkt.outcome == 'success' && steps.t_masche.outcome == 'success' &&
           steps.t_parabel.outcome == 'success' && steps.t_messab.outcome == 'success' &&
-          steps.t_etlf1.outcome == 'success' && steps.t_etlf5.outcome == 'success'
+          steps.t_etlf1.outcome == 'success' && steps.t_etlf5.outcome == 'success' &&
+          steps.t_schalt.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd ergebnis
-          test "$(ls *.g3a | wc -l)" -eq 7
+          test "$(ls *.g3a | wc -l)" -eq 8
           zip -j Alle-Addins-fx-CG50.zip *.g3a
           zip -j ClassPad-Programme.zip ../classpad/xcp/*.xcp ../classpad/ANLEITUNG.txt
           {

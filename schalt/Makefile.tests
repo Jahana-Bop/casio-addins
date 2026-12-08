@@ -1,0 +1,5 @@
+# Tests am PC (ohne Taschenrechner):  make -f Makefile.tests
+test:
+	gcc -std=c99 -Wall -Wextra -fsanitize=address,undefined -Isrc -I../etlf1/src -I../messab/src -I../src src/score.c ../etlf1/src/ecore.c ../messab/src/mcore.c ../src/core.c tests/test_score.c -lm -o /tmp/schalt_test && /tmp/schalt_test
+	gcc -std=gnu11 -Wall -Wextra -fsyntax-only -I../tests/stubs -Isrc -I../etlf1/src -I../messab/src -I../src -I../common src/main.c
+	@echo "Rechenkern ok, main.c Syntax ok (mit Ersatz-Headern)."
