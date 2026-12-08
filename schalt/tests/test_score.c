@@ -66,8 +66,8 @@ int main(void)
 
     /* LF1: Bruecke 60 V; 36/24/12/48 Ohm -> U0 = -24 V, Ri = 24 Ohm, IK = -1 A, I(R5) = 0.6 A */
     sc_beispiel(&SC, 3);
-    RUN("Bruecke Ersatz", sc_ersatz(&O, &SC, V(7, 3))); expect("Ri = R1234 = 24 Ohm"); expect("= -24 V"); expect("= -1 A"); expect("= -600 mA"); expect("-> 600 mA nach oben");
-    RUN("Bruecke Masche", sc_masche(&O, &SC)); expect("Regel von Sarrus"); expect("I(R5) =");
+    RUN("Bruecke Ersatz", sc_ersatz(&O, &SC, V(7, 3))); expect("Ri = R1234 = 24 Ohm"); expect("= -24 V"); expect("= -1 A"); expect("= -600 mA");
+    RUN("Bruecke Masche", sc_masche(&O, &SC)); expect("Regel von Sarrus"); expect("= -600 mA -> 600 mA");
     RUN("Bruecke Teiler", sc_teiler(&O, &SC)); expect("nicht nur mit Reihe/Parallel");
 
     /* LF1: Wirkungsgrad 230 V, Ri 1.4 Ohm, RL 50 Ohm -> U 223.73 V, I 4.4747 A, eta 97.276 % */
