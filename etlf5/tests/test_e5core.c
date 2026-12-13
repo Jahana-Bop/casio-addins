@@ -73,6 +73,11 @@ int main(void)
     RUN("Ummag 3", et5_luftspalt(&O, 0.5, 4, 0, 0.1, 1e-5, 0)); expect("= 99472"); expect("= 9086.5");
     RUN("Ummag 4", et5_luftspalt(&O, 1.2, 180.71, 0, 0.2, 0, 0.1)); expect("180.71 A/m"); expect("= 5284"); expect("= 340.6");
     expect("= 10");
+    /* Verzweigter Kern (LK-Aufgabe 5), Kennlinienwerte hier nur zum Rechnen angenommen */
+    RUN("Verzweigt 1", et5_verzweigt(&O, 2500, 25e-4, 0.65, 0.65, 0.3, 3.25e-3, 0, 0, 0)); expect("lL = l3 + 2*l1 = 1.6 m"); expect("B3 = Phi3/A"); expect("= 1.3 T"); expect("Lies H3");
+    RUN("Verzweigt 2", et5_verzweigt(&O, 2500, 25e-4, 0.65, 0.65, 0.3, 3.25e-3, 300, 0, 0)); expect("Theta3 = H3*lM = 90 A"); expect("= 56.25 A/m"); expect("Lies B2");
+    RUN("Verzweigt 3", et5_verzweigt(&O, 2500, 25e-4, 0.65, 0.65, 0.3, 3.25e-3, 300, 0.2, 0)); expect("Phi2 = B2*A = 500 uWb"); expect("Phi1 = Phi3 + Phi2 = 3.75 mWb"); expect("B1 = Phi1/A = 1.5 T"); expect("Lies H1");
+    RUN("Verzweigt 4", et5_verzweigt(&O, 2500, 25e-4, 0.65, 0.65, 0.3, 3.25e-3, 300, 0.2, 500)); expect("Theta1 = H1*lL = 800 A"); expect("Theta = 800 A + 90 A = 890 A"); expect("= 356 mA"); expect("Rm3 = 27.692 kA/Vs"); expect("mur3 = 3448");
     RUN("Ummag 5", et5_gescherte(&O, 0.8, 3000, 0.1, 0)); expect("= 212.21"); expect("s = 471.24 um");
     RUN("Eisenverlust", et5_eisenverlust(&O, 5, 1.5, 10, 0)); expect("= 30.42 W");
 

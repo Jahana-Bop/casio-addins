@@ -804,6 +804,78 @@ int et5_luftspalt(out_t *o, double B, double H, double mur, double lFe, double s
     return 0;
 }
 
+/* Verzweigter Kern (Aufgabe 5 der LK-Vorbereitung): Wicklung auf dem linken Schenkel,
+ * drei Zweige zwischen oberem und unterem Knoten:
+ *   links (mit Wicklung): lL = l3 + 2*l1,  Mitte: lM = l3,  rechts: lR = l3 + 2*l2.
+ * Die Kennlinie liest der Nutzer vom Blatt ab: erst H3 bei B3, dann B2 bei H2, dann H1 bei B1.
+ * Je nachdem, wie weit die Eingaben reichen, rechnet die Funktion bis zu diesem Schritt. */
+int et5_verzweigt(out_t *o, double N, double A, double l1, double l2, double l3, double Phi3,
+                  double H3, double B2, double H1)
+{
+    if (A <= 0 || l1 <= 0 || l2 <= 0 || l3 <= 0 || Phi3 <= 0) { put(o, L_RESULT, "A, l1, l2, l3 und Phi3 eingeben."); return 1; }
+    double lL = l3 + 2 * l1, lM = l3, lR = l3 + 2 * l2;
+    put(o, L_HEAD, "Zweige (mittlere Laengen)");
+    put(o, L_INFO, "Wicklung links; oben/unten je l1 bzw. l2");
+    sb0(); sa("links (Wicklung): lL = l3 + 2*l1 = "); sv(lL, "m"); emit(o, L_TEXT);
+    sb0(); sa("Mitte: lM = l3 = "); sv(lM, "m"); emit(o, L_TEXT);
+    sb0(); sa("rechts: lR = l3 + 2*l2 = "); sv(lR, "m"); emit(o, L_TEXT);
+    put(o, L_INFO, "Ersatz: Theta - Rm1 - (Rm3 parallel Rm2)");
+    /* Schritt 1: mittlerer Schenkel */
+    put(o, L_HEAD, "1. Mittlerer Schenkel");
+    double B3 = Phi3 / A;
+    sb0(); sa("B3 = Phi3/A = "); sv(Phi3, "Wb"); sa("/"); sn(A * 1e4); sa(" cm^2 = "); sv(B3, "T"); emit(o, L_RESULT);
+    if (H3 <= 0) {
+        sb0(); sa("-> Lies H3 bei B3 = "); sv(B3, "T"); sa(" ab"); emit(o, L_RESULT);
+        put(o, L_INFO, "und trage H3 ein (EXIT, dann wieder hier).");
+        return 0;
+    }
+    double Th3 = H3 * lM, mu3 = B3 / (MU0 * H3), Rm3 = Th3 / Phi3;
+    sb0(); sa("H3 = "); sv(H3, "A/m"); emit(o, L_TEXT);
+    sb0(); sa("Theta3 = H3*lM = "); sv(Th3, "A"); emit(o, L_RESULT);
+    /* Schritt 2: rechter Zweig liegt parallel, gleiche magnetische Spannung */
+    put(o, L_HEAD, "2. Rechter Zweig (parallel)");
+    put(o, L_INFO, "Gleiche magn. Spannung wie die Mitte:");
+    double H2 = Th3 / lR;
+    sb0(); sa("H2 = Theta3/lR = "); sv(Th3, "A"); sa("/"); sv(lR, "m"); sa(" = "); sv(H2, "A/m"); emit(o, L_RESULT);
+    if (B2 <= 0) {
+        sb0(); sa("-> Lies B2 bei H2 = "); sv(H2, "A/m"); sa(" ab"); emit(o, L_RESULT);
+        put(o, L_INFO, "(sehr klein, z.B. 0.05 T, aber nicht 0)");
+        return 0;
+    }
+    double Phi2 = B2 * A, mu2 = B2 / (MU0 * H2), Rm2 = Th3 / Phi2;
+    sb0(); sa("B2 = "); sv(B2, "T"); emit(o, L_TEXT);
+    sb0(); sa("Phi2 = B2*A = "); sv(Phi2, "Wb"); emit(o, L_RESULT);
+    /* Schritt 3: linker Zweig fuehrt die Summe */
+    put(o, L_HEAD, "3. Linker Zweig (Wicklung)");
+    double Phi1 = Phi3 + Phi2, B1 = Phi1 / A;
+    sb0(); sa("Phi1 = Phi3 + Phi2 = "); sv(Phi1, "Wb"); emit(o, L_TEXT);
+    sb0(); sa("B1 = Phi1/A = "); sv(B1, "T"); emit(o, L_RESULT);
+    if (H1 <= 0) {
+        sb0(); sa("-> Lies H1 bei B1 = "); sv(B1, "T"); sa(" ab"); emit(o, L_RESULT);
+        put(o, L_INFO, "und trage H1 ein (EXIT, dann wieder hier).");
+        return 0;
+    }
+    double Th1 = H1 * lL, mu1 = B1 / (MU0 * H1), Rm1 = Th1 / Phi1;
+    sb0(); sa("H1 = "); sv(H1, "A/m"); emit(o, L_TEXT);
+    sb0(); sa("Theta1 = H1*lL = "); sv(Th1, "A"); emit(o, L_RESULT);
+    put(o, L_HEAD, "4. Durchflutung und Strom");
+    double Th = Th1 + Th3;
+    put(o, L_FORMULA, "Theta = Theta1 + Theta3 = N*I");
+    sb0(); sa("Theta = "); sv(Th1, "A"); sa(" + "); sv(Th3, "A"); sa(" = "); sv(Th, "A"); emit(o, L_RESULT);
+    if (N > 0) { sb0(); sa("I = Theta/N = "); sv(Th, "A"); sa("/"); sn(N); sa(" = "); sv(Th / N, "A"); emit(o, L_RESULT); }
+    else put(o, L_INFO, "N eingeben fuer den Strom I.");
+    put(o, L_HEAD, "5. Rm und mu_r je Zweig");
+    put(o, L_FORMULA, "Rm = Theta/Phi      mur = B/(mu0*H)");
+    sb0(); sa("Rm1 = "); sv(Rm1, "A/Vs"); sa("   mur1 = "); sn(mu1); emit(o, L_TEXT);
+    sb0(); sa("Rm2 = "); sv(Rm2, "A/Vs"); sa("   mur2 = "); sn(mu2); emit(o, L_TEXT);
+    sb0(); sa("Rm3 = "); sv(Rm3, "A/Vs"); sa("   mur3 = "); sn(mu3); emit(o, L_TEXT);
+    double Rp = Rm2 * Rm3 / (Rm2 + Rm3);
+    sb0(); sa("Rges = Rm1 + Rm2*Rm3/(Rm2 + Rm3) = "); sv(Rm1 + Rp, "A/Vs"); emit(o, L_RESULT);
+    sb0(); sa("Probe: Theta/Phi1 = "); sv(Th / Phi1, "A/Vs"); emit(o, L_INFO);
+    if (B1 > 2.0) put(o, L_INFO, "B1 > 2 T: Eisen ist ueber der Saettigung, Werte pruefen!");
+    return 0;
+}
+
 int et5_gescherte(out_t *o, double B, double H, double lFe, double mur)
 {
     if (B <= 0 || H <= 0) { put(o, L_RESULT, "B und H (mit Luftspalt) eingeben."); return 1; }

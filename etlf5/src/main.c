@@ -367,21 +367,40 @@ static void rechner(int nr)
 }
 
 /* ---------------- Bereiche ---------------- */
+/* Verzweigter Kern: Kennlinie schrittweise vom Blatt ablesen (H3, dann B2, dann H1) */
+static void verzweigt(void)
+{
+    const char *ttl = "Verzweigter Kern";
+    field_t f[9];
+    F(f, 0, "Windungszahl N"); F(f, 1, "Querschnitt A (cm^2)"); F(f, 2, "l1 links (m, z.B. 65c)");
+    F(f, 3, "l2 rechts (m)"); F(f, 4, "l3 Hoehe (m)"); F(f, 5, "Phi Mitte (Wb, 3.25m)");
+    F(f, 6, "H3 bei B3 (A/m)"); F(f, 7, "B2 bei H2 (T)"); F(f, 8, "H1 bei B1 (A/m)");
+    int behalten = 0;
+    for (;;) {
+        if (!form(ttl, "Wicklung links, 3 Schenkel. Lies H3, B2,", "H1 nacheinander von der Kennlinie ab.", f, 9, behalten)) return;
+        behalten = 1;
+        neu();
+        et5_verzweigt(&OUT, f[0].val, f[1].val * 1e-4, f[2].val, f[3].val, f[4].val, f[5].val, f[6].val, f[7].val, f[8].val);
+        results(ttl);
+    }
+}
+
 static void bereich_spulen(void)
 {
     static const char *it[] = { "Zylinderspule", "Zylinderspule + Luftspalt", "Ringspule (Toroid)", "Ringspule + Luftspalt",
                                 "Eisenkern quadr. Querschnitt", "Eisenkern quadr. + Luftspalt", "Doppelleitung (2 Leiter)",
-                                "Koaxialkabel" };
+                                "Koaxialkabel", "Verzweigter Kern (3 Schenkel)" };
     static const char *ds[] = { "L = N^2*mu0*mur*A/l, Luft oder Eisen", "Kern lFe + Spalt s, L/L0, mu_eff",
                                 "lm = pi*dm aus Da, Di; Kern rund/eckig", "Toroid: s fuer L/L0 = 0.5 (Aufgabe 2)",
                                 "A = a^2, l direkt oder aus Aussenmassen", "Rm = RmFe + RmL, L = N^2/Rm",
-                                "L = mu0*l/pi*(mur*ln(a/r) + 1/4)", "L = mu0*l/(2pi)*(mur*ln(D/d) + 1/4)" };
+                                "L = mu0*l/pi*(mur*ln(a/r) + 1/4)", "L = mu0*l/(2pi)*(mur*ln(D/d) + 1/4)",
+                                "Aufg. 5: Theta, I, Rm, mur je Zweig" };
     static const int NR[] = { LS_ZYL, LS_ZYL_SPALT, LS_RING, LS_RING_SPALT, LS_KERN, LS_KERN_SPALT, LS_DOPPEL, LS_KOAX };
     int sel = 0;
     for (;;) {
-        sel = menu_d("Spulen: Induktivitaet L", it, ds, 8, sel);
+        sel = menu_d("Spulen: Induktivitaet L", it, ds, 9, sel);
         if (sel < 0) return;
-        rechner(NR[sel]);
+        if (sel == 8) verzweigt(); else rechner(NR[sel]);
     }
 }
 

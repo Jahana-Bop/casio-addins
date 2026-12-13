@@ -63,6 +63,10 @@ int et5_blechvergleich(out_t *o, double B);
 int et5_eisenverlust(out_t *o, int sorte, double B, double masse, double volumen);
 /* Luftspalt: mu_r direkt oder aus B und H (von der Kennlinie abgelesen); s -> mu_eff, oder Verhaeltnis mu_eff/mu_r -> s */
 int et5_luftspalt(out_t *o, double B, double H, double mur, double lFe, double s, double verh);
+/* Verzweigter Kern (3 Zweige, Wicklung links): Laengen/A in SI, Phi3 = Fluss im mittleren Schenkel.
+ * H3 = H bei B3, B2 = B bei H2, H1 = H bei B1: von der Kennlinie abgelesen (0 = noch nicht). */
+int et5_verzweigt(out_t *o, double N, double A, double l1, double l2, double l3, double Phi3,
+                  double H3, double B2, double H1);
 /* gescherte Kennlinie: B und H mit Luftspalt abgelesen -> mu_eff und s (mu_r 0 = sehr gross) */
 int et5_gescherte(out_t *o, double B, double H, double lFe, double mur);
 /* Induktionsspannung aus Phi(t)-Diagramm: n Punkte (t, Phi) -> u je Abschnitt + Grafik */
