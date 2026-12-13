@@ -37,7 +37,6 @@ typedef struct {
     const lvar_t *var;
     int ng;
     const lgl_t *gl;
-    int kennlinie;         /* 1 = B und H duerfen aus einer Werkstoff-Kennlinie kommen */
     int spaet;             /* 1 = Vorgaben (z.B. mu_r = 1) erst nehmen, wenn sonst nichts mehr geht */
     const char *formel[6]; /* Formeln, die vor dem Rechenweg angezeigt werden (NULL = keine) */
 } lsys_t;
@@ -52,29 +51,18 @@ enum { LS_MAGNET = 0, LS_LEITERKRAFT, LS_ZWEILEITER, LS_LORENTZ, LS_INDUKTION, L
 const char *l_baufehler(void);
 const lsys_t *l_system(int nr);
 /* wert[i] = Eingabe (schon mit faktor in SI umgerechnet), bekannt[i] = 1 wenn eingegeben.
- * werkstoff: 0 = keine Kennlinie, sonst Nummer aus WERKSTOFF (unten). Rueckgabe 0 = alles bestimmt */
-int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int werkstoff);
+ * Rueckgabe 0 = alles bestimmt */
+int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt);
 
-/* ------------------------------------------------------------------ */
-/* Werkstoff-Kennlinien (aus den Diagrammen der Arbeitsblaetter abgelesen, ca.) */
-/* ------------------------------------------------------------------ */
-enum { WS_KEINER = 0, WS_ELEKTROBLECH, WS_HOCHLEGIERT, WS_GUSSEISEN, WS_FERRIT, WS_M800, WS_M330, WS_ANZAHL };
-const char *ws_name(int ws);
-double ws_b(int ws, double H);           /* B in T bei H in A/m */
-double ws_h(int ws, double B);           /* H in A/m bei B in T */
 /* Ummagnetisierungsverluste in W/kg (50 Hz) der Blechsorten M800, M700, M530, M400, M350, M330 */
 #define NSORTEN 6
 const char *sorte_name(int s);
 double sorte_pfe(int s, double B);
-int sorte_ws(int s);                     /* Kennlinie zur Sorte (nur M800/M330), sonst 0 */
 
-int et5_kennlinie(out_t *o, int ws, double H, double B);
 int et5_blechvergleich(out_t *o, double B);
 int et5_eisenverlust(out_t *o, int sorte, double B, double masse, double volumen);
-/* Spule auf Blechsorte: H = N*I/l, B aus Kennlinie, mu_r; Strom * faktor -> neue B, Verlust-Verhaeltnis */
-int et5_spule_blech(out_t *o, int ws, double N, double l, double I, double faktor);
-/* Luftspalt: mu_r direkt, aus Kennlinie (ws, B) oder aus B und H; s -> mu_eff, oder Verhaeltnis mu_eff/mu_r -> s */
-int et5_luftspalt(out_t *o, int ws, double B, double H, double mur, double lFe, double s, double verh);
+/* Luftspalt: mu_r direkt oder aus B und H (von der Kennlinie abgelesen); s -> mu_eff, oder Verhaeltnis mu_eff/mu_r -> s */
+int et5_luftspalt(out_t *o, double B, double H, double mur, double lFe, double s, double verh);
 /* gescherte Kennlinie: B und H mit Luftspalt abgelesen -> mu_eff und s (mu_r 0 = sehr gross) */
 int et5_gescherte(out_t *o, double B, double H, double lFe, double mur);
 /* Induktionsspannung aus Phi(t)-Diagramm: n Punkte (t, Phi) -> u je Abschnitt + Grafik */

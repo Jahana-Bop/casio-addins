@@ -341,28 +341,10 @@ static int ask_anzahl(const char *ttl, const char *was, int mn, int mx)
     return (n >= mn && n <= mx) ? n : 0;
 }
 
-static int ask_werkstoff(const char *ttl, int mitKeiner)
-{
-    static const char *it[WS_ANZAHL];
-    static int sel = 0;
-    for (int i = 0; i < WS_ANZAHL; i++) it[i] = i ? ws_name(i) : "keine (mu_r selbst eingeben)";
-    int n = WS_ANZAHL - (mitKeiner ? 0 : 1);
-    if (sel >= n) sel = 0;          /* Menues mit und ohne "keine" sind verschieden lang */
-    int s = menu(ttl, it + (mitKeiner ? 0 : 1), n, sel);
-    if (s < 0) return -1;
-    sel = s;
-    return mitKeiner ? s : s + 1;
-}
-
 /* ---------------- Formel-Rechner (allgemein) ---------------- */
 static void rechner(int nr)
 {
     const lsys_t *S = l_system(nr);
-    int ws = 0;
-    if (S->kennlinie) {
-        ws = ask_werkstoff("B/H aus Kennlinie?", 1);
-        if (ws < 0) return;
-    }
     field_t f[LMAXV];
     int idx[LMAXV], n = 0;
     for (int i = 0; i < S->nv; i++) {
@@ -380,7 +362,7 @@ static void rechner(int nr)
         w[idx[j]] = f[j].val * (v->faktor != 0 ? v->faktor : 1);
     }
     neu();
-    l_rechne(&OUT, nr, w, b, ws);
+    l_rechne(&OUT, nr, w, b);
     results(S->titel);
 }
 
@@ -403,44 +385,30 @@ static void bereich_spulen(void)
     }
 }
 
-static void bereich_kennlinien(void)
+static void bereich_verluste(void)
 {
-    static const char *it[] = { "B oder H aus Kennlinie", "Blechsorten vergleichen", "Eisenverluste PFe = p*m",
-                                "Spule auf Blech, Strom * Faktor", "Hystereseverluste (Schleife)" };
-    static const char *ds[] = { "Werkstoff waehlen, H -> B oder B -> H, mu_r", "M800 / M330: H und PFe bei gleichem B",
-                                "Verlustziffer aus Diagramm mal Masse", "H, B, mu_r; mehr Strom -> B, PFe-Verhaeltnis",
+    static const char *it[] = { "Blechsorten vergleichen", "Eisenverluste PFe = p*m", "Hystereseverluste (Schleife)" };
+    static const char *ds[] = { "PFe bei gleichem B (M800 ... M330)", "Verlustziffer aus Diagramm mal Masse",
                                 "W = V * Flaeche, P = W * f" };
     int sel = 0;
     for (;;) {
-        sel = menu_d("Kennlinien + Eisenverluste", it, ds, 5, sel);
+        sel = menu_d("Eisenverluste", it, ds, 3, sel);
         if (sel < 0) return;
         if (sel == 0) {
-            int ws = ask_werkstoff("Werkstoff", 0);
-            if (ws < 0) continue;
-            field_t f[2]; F(f, 0, "H (A/m) oder leer"); F(f, 1, "B (T) oder leer");
-            if (!form(it[0], "Eines von beiden eingeben", "z.B. H = 120 oder B = 1.2", f, 2, 0)) continue;
-            neu(); et5_kennlinie(&OUT, ws, f[0].val, f[1].val);
-        } else if (sel == 1) {
             field_t f[1]; F(f, 0, "Flussdichte B (T)");
-            if (!form(it[1], "z.B. 1.5 und 1.0 (Ummag. Aufg. 1)", NULL, f, 1, 0)) continue;
+            if (!form(it[0], "z.B. 1.5 und 1.0 (Ummag. Aufg. 1)", NULL, f, 1, 0)) continue;
             neu(); et5_blechvergleich(&OUT, f[0].val);
-        } else if (sel == 2) {
+        } else if (sel == 1) {
             static const char *so[NSORTEN];
             for (int i = 0; i < NSORTEN; i++) so[i] = sorte_name(i);
             int s = menu("Blechsorte", so, NSORTEN, 0);
             if (s < 0) continue;
             field_t f[3]; F(f, 0, "Flussdichte B (T)"); F(f, 1, "Masse m (kg)"); F(f, 2, "oder Volumen (dm^3)");
-            if (!form(it[2], "Masse oder Volumen (leer = nur p)", NULL, f, 3, 0)) continue;
+            if (!form(it[1], "Masse oder Volumen (leer = nur p)", NULL, f, 3, 0)) continue;
             neu(); et5_eisenverlust(&OUT, s, f[0].val, f[1].val, f[2].val * 1e-3);
-        } else if (sel == 3) {
-            int ws = ask_werkstoff("Werkstoff (M330 = Aufg. 2)", 0);
-            if (ws < 0) continue;
-            field_t f[4]; F(f, 0, "Windungszahl N"); F(f, 1, "Eisenlaenge lFe (m)"); F(f, 2, "Strom I (A)"); F(f, 3, "Strom-Faktor (z.B. 10)");
-            if (!form(it[3], "z.B. N=100, lFe=50c, I=0.6, 10", NULL, f, 4, 0)) continue;
-            neu(); et5_spule_blech(&OUT, ws, f[0].val, f[1].val, f[2].val, f[3].val);
         } else {
             field_t f[3]; F(f, 0, "Kernvolumen (dm^3)"); F(f, 1, "Flaeche (Ws/m^3)"); F(f, 2, "Frequenz f (Hz)");
-            if (!form(it[4], "Flaeche der Schleife: Kaestchen", "zaehlen, je Kaestchen B*H", f, 3, 0)) continue;
+            if (!form(it[2], "Flaeche der Schleife: Kaestchen", "zaehlen, je Kaestchen B*H", f, 3, 0)) continue;
             neu(); et5_hysterese(&OUT, f[0].val * 1e-3, f[1].val, f[2].val);
         }
         results(it[sel]);
@@ -456,12 +424,10 @@ static void bereich_luftspalt(void)
         sel = menu_d("Luftspalt", it, ds, 2, sel);
         if (sel < 0) return;
         if (sel == 0) {
-            int ws = ask_werkstoff("mu_r aus Kennlinie?", 1);
-            if (ws < 0) continue;
             field_t f[6]; F(f, 0, "Flussdichte B (T)"); F(f, 1, "H im Eisen (A/m)"); F(f, 2, "mu_r (oder leer)");
             F(f, 3, "Eisenlaenge lFe (m)"); F(f, 4, "Luftspalt s (m)"); F(f, 5, "mu_eff/mu_r (z.B. 0.1)");
-            if (!form(it[0], "mu_r: direkt, aus B und H oder Kennl.", "s ODER mu_eff/mu_r eingeben", f, 6, 0)) continue;
-            neu(); et5_luftspalt(&OUT, ws, f[0].val, f[1].val, f[2].val, f[3].val, f[4].val, f[5].val);
+            if (!form(it[0], "mu_r: direkt oder aus B und H", "s ODER mu_eff/mu_r eingeben", f, 6, 0)) continue;
+            neu(); et5_luftspalt(&OUT, f[0].val, f[1].val, f[2].val, f[3].val, f[4].val, f[5].val);
         } else {
             field_t f[4]; F(f, 0, "B (T) abgelesen"); F(f, 1, "H (A/m) mit Spalt"); F(f, 2, "Eisenlaenge lFe (m)"); F(f, 3, "mu_r (leer = sehr gross)");
             if (!form(it[1], "Punkt auf der Kurve MIT Luftspalt", "z.B. B = 0.8, H = 3000, lFe = 10c", f, 4, 0)) continue;
@@ -633,14 +599,14 @@ int main(void)
     g_start("\\\\fls0\\ETLF5.sav", 0x45544C35);
     g_out_pruefen(&OUT);
     static const char *items[] = {
-        "Magnetkreis / Spule (Rechner)", "Spulen: Induktivitaet L", "Kennlinien + Eisenverluste", "Luftspalt / mu_eff",
+        "Magnetkreis / Spule (Rechner)", "Spulen: Induktivitaet L", "Eisenverluste", "Luftspalt / mu_eff",
         "Kraefte im Magnetfeld", "Induktion", "Arbeit und Energie (AB6)", "Leistung + Wirkungsgrad (AB7)",
         "Theorie / Fragen zum Text", "Formelsammlung", "Letztes Ergebnis anzeigen",
     };
     static const char *desc[] = {
         "Theta, H, B, Phi, L, Rm, Polkraft: Rest leer",
         "Zylinder, Ring, Eisenkern (+Spalt), Leitungen",
-        "B-H-Kurven, M800/M330, PFe, Strom erhoehen",
+        "Blechsorten, PFe = p*m, Hystereseverluste",
         "mu_eff, Spaltlaenge s, gescherte Kennlinie",
         "Leiter im Feld, 2 Leiter, Lorentz, Haltemagnet",
         "Phi(t)-Diagramm, u = N*dPhi/dt, Generator",
@@ -657,7 +623,7 @@ int main(void)
         switch (sel) {
         case 0: rechner(LS_MAGNET); break;
         case 1: bereich_spulen(); break;
-        case 2: bereich_kennlinien(); break;
+        case 2: bereich_verluste(); break;
         case 3: bereich_luftspalt(); break;
         case 4: bereich_kraefte(); break;
         case 5: bereich_induktion(); break;

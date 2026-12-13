@@ -66,8 +66,8 @@ Einheiten tippt ihr über die F-Tasten: F1 = k, F2 = M, F3 = m, F4 = µ, F5 = S.
 ### ET LF5: Magnetisches Feld, Arbeit und Energie
 - **Magnetkreis-Rechner:** Alles Bekannte eintragen, das Gesuchte leer lassen. Der Rechner findet selbst den Weg über Θ = I·N, H = Θ/l, B = μ0·μr·H, Φ = B·A, L, Rm, Gm, die magnetische Energie und die Polkraft eines Haltemagneten. Er kann auch mit dem Ringkern (Da, Di) und einem runden Querschnitt rechnen.
 - **Spulen: Induktivität L** mit einem eigenen Rechner je Spulenform: Zylinderspule, Ringspule (Toroid), Eisenkern mit quadratischem Querschnitt, jeweils mit und ohne Luftspalt, dazu Doppelleitung und Koaxialkabel. Bekannte Werte eintragen, den Rest rechnet das Add-in mit Formeln und Rechenweg aus, auch rückwärts (z. B. welcher Luftspalt s halbiert L: L/L0 = 0,5 eintragen). Beim Ringkern reichen Da und Di; beim Eisenkern reichen die Außenmaße und die Schenkelbreite a.
-- **Kennlinien:** B oder H aus den Kennlinien der Blätter (Elektroblech, hochlegiertes Elektroblech, Gusseisen, Ferrit, M800-50A, M330-50A). Die Werte sind aus den Diagrammen abgelesen, also nur ca.
-- **Eisenverluste:** Blechsorten vergleichen, PFe = p·m, Strom erhöhen (Sättigung), Hystereseverluste.
+- **Kennlinien:** Sind nicht im Rechner gespeichert. B und H von der Kennlinie auf dem Blatt ablesen und in den Rechner eintragen (Magnetkreis-Rechner oder Luftspalt).
+- **Eisenverluste:** Blechsorten vergleichen, PFe = p·m, Hystereseverluste.
 - **Luftspalt:** μeff, Spaltlänge s, gescherte Kennlinie und benötigte Durchflutung.
 - **Kräfte:** Leiter im Feld, zwei parallele Leiter, Lorentzkraft.
 - **Induktion:** Φ(t)-Diagramm in Abschnitten mit Graph der Spannung, u = N·ΔΦ/Δt, Generator U = z·B·l·v.

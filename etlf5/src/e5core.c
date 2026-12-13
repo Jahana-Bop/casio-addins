@@ -165,13 +165,13 @@ static const lgl_t GME[] = {
 
 #define NEL(x) (int)(sizeof x / sizeof x[0])
 static const lsys_t SYS[LS_SPULE_ERSTE] = {
-    { "Magnetkreis / Spule", "Bekanntes eintragen, Rest leer.", "Ringkern: Da, Di; rund: d", M_ANZ, VMAG, NEL(GMAG), GMAG, 1, 0, { NULL } },
-    { "Kraft auf Leiter", "F = z*B*I*l*sin(alpha)", "Gesuchtes leer lassen", NEL(VLK), VLK, NEL(GLK), GLK, 0, 0, { NULL } },
-    { "Kraft zwischen 2 Leitern", "F = mu0*I1*I2*l/(2*pi*r)", "Gesuchtes leer lassen", NEL(VZL), VZL, NEL(GZL), GZL, 0, 0, { NULL } },
-    { "Lorentzkraft", "F = q*v*B*sin(alpha)", "Gesuchtes leer lassen", NEL(VLO), VLO, NEL(GLO), GLO, 0, 0, { NULL } },
-    { "Induktionsspannung", "u = N*dPhi/dt  oder  u = L*dI/dt", "Gesuchtes leer lassen", NEL(VIN), VIN, NEL(GIN), GIN, 0, 0, { NULL } },
-    { "Generator / bewegter Leiter", "U = z*B*l*v,  v = pi*d*n/60", "Gesuchtes leer lassen", NEL(VGE), VGE, NEL(GGE), GGE, 0, 0, { NULL } },
-    { "Mechanik-Formeln", "Epot=mgh Ekin=mv^2/2 W=Fs", "P=W/t=Fv F=ma v=at", K_ANZ, VME, NEL(GME), GME, 0, 0, { NULL } },
+    { "Magnetkreis / Spule", "Bekanntes eintragen, Rest leer.", "Ringkern: Da, Di; rund: d", M_ANZ, VMAG, NEL(GMAG), GMAG, 0, { NULL } },
+    { "Kraft auf Leiter", "F = z*B*I*l*sin(alpha)", "Gesuchtes leer lassen", NEL(VLK), VLK, NEL(GLK), GLK, 0, { NULL } },
+    { "Kraft zwischen 2 Leitern", "F = mu0*I1*I2*l/(2*pi*r)", "Gesuchtes leer lassen", NEL(VZL), VZL, NEL(GZL), GZL, 0, { NULL } },
+    { "Lorentzkraft", "F = q*v*B*sin(alpha)", "Gesuchtes leer lassen", NEL(VLO), VLO, NEL(GLO), GLO, 0, { NULL } },
+    { "Induktionsspannung", "u = N*dPhi/dt  oder  u = L*dI/dt", "Gesuchtes leer lassen", NEL(VIN), VIN, NEL(GIN), GIN, 0, { NULL } },
+    { "Generator / bewegter Leiter", "U = z*B*l*v,  v = pi*d*n/60", "Gesuchtes leer lassen", NEL(VGE), VGE, NEL(GGE), GGE, 0, { NULL } },
+    { "Mechanik-Formeln", "Epot=mgh Ekin=mv^2/2 W=Fs", "P=W/t=Fv F=ma v=at", K_ANZ, VME, NEL(GME), GME, 0, { NULL } },
 };
 
 /* ================================================================== */
@@ -589,9 +589,7 @@ static int l_index(const lsys_t *S, const char *name)
     return -1;
 }
 
-static void l_kurve_graf(int ws, double H, double B);
-
-int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int ws)
+int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt)
 {
     const lsys_t *S = l_system(nr);
     if (!S) return 1;
@@ -611,7 +609,6 @@ int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int ws)
         sb0(); sa(v->name); sa(" = "); lwert(v, LW[i]); if (v->art == LV_SIN) sa(" Grad"); emit(o, L_TEXT);
     }
     if (!ngeg) { put(o, L_RESULT, "Nichts eingegeben."); return 1; }
-    if (S->kennlinie && ws) { sb0(); sa("Kennlinie: "); sa(ws_name(ws)); sa(" (abgelesen, ca.)"); emit(o, L_INFO); }
     if (S->formel[0]) {
         put(o, L_HEAD, "Formeln");
         for (int i = 0; i < 6 && S->formel[i]; i++) put(o, L_FORMULA, S->formel[i]);
@@ -648,7 +645,6 @@ int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int ws)
             sv(LW[ia], "m"); sa(") = "); sv(LW[il], "m"); emit(o, L_RESULT);
         }
     }
-    int iB = l_index(S, "B"), iH = l_index(S, "H");
     int fehler = 0;
     for (int runde = 0; runde < 40; runde++) {
         int weiter = 0;
@@ -660,16 +656,6 @@ int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int ws)
             int r = g->typ == LG_SUMME ? l_summe(o, S, g, jk) : g->typ == LG_LN ? l_ln(o, S, g, jk) : l_loese(o, S, g, jk);
             if (r) { fehler = 1; continue; }
             weiter = 1;
-        }
-        if (!weiter && S->kennlinie && ws && iB >= 0 && iH >= 0) {
-            if (LB[iH] && !LB[iB]) {
-                LW[iB] = ws_b(ws, LW[iH]); LB[iB] = 1; weiter = 1;
-                sb0(); sa("B aus Kennlinie bei H = "); sv(LW[iH], "A/m"); sa(": B = "); sv(LW[iB], "T"); emit(o, L_RESULT);
-            } else if (LB[iB] && !LB[iH]) {
-                LW[iH] = ws_h(ws, LW[iB]); LB[iH] = 1; weiter = 1;
-                sb0(); sa("H aus Kennlinie bei B = "); sv(LW[iB], "T"); sa(": H = "); sv(LW[iH], "A/m"); emit(o, L_RESULT);
-                sb0(); sa("   (= "); sn(LW[iH] / 100); sa(" A/cm)"); emit(o, L_INFO);
-            }
         }
         if (!weiter && S->spaet) {      /* Vorgabe (z.B. mu_r = 1) erst jetzt nehmen */
             for (int i = 0; i < S->nv; i++) {
@@ -716,39 +702,8 @@ int l_rechne(out_t *o, int nr, const double *wert, const int *bekannt, int ws)
         else { offen++; sa("?"); emit(o, L_INFO); }
     }
     if (offen) put(o, L_INFO, "? = mit diesen Angaben nicht bestimmbar");
-    if (S->kennlinie && ws && LB[iB] && LB[iH]) {
-        put(o, L_INFO, "F1: Kennlinie mit Arbeitspunkt");
-        l_kurve_graf(ws, LW[iH], LW[iB]);
-    }
     return offen ? 1 : 0;
 }
-
-/* ------------------------------------------------------------------ */
-/* Werkstoff-Kennlinien (aus den Diagrammen abgelesen, H in A/m, B in T) */
-/* ------------------------------------------------------------------ */
-typedef struct { const char *name; int n; const double *h, *b; } kenn_t;
-static const double HE[] = { 0, 100, 180, 290, 400, 510, 650, 975, 1470, 2000, 4000, 6000, 10000, 15000, 20000 };
-static const double BE[] = { 0, 0.42, 0.72, 0.97, 1.15, 1.28, 1.36, 1.48, 1.56, 1.59, 1.66, 1.72, 1.78, 1.83, 1.86 };
-static const double HL[] = { 0, 70, 130, 180, 260, 370, 500, 900, 1400, 2000, 4000, 6000, 10000, 16000, 20000 };
-static const double BL[] = { 0, 0.42, 0.77, 0.97, 1.10, 1.20, 1.25, 1.33, 1.42, 1.50, 1.60, 1.64, 1.70, 1.76, 1.80 };
-static const double HG[] = { 0, 400, 650, 1000, 1200, 1470, 1700, 2000, 4000, 6000, 8000, 10000, 14000, 20000 };
-static const double BG[] = { 0, 0.03, 0.09, 0.2, 0.31, 0.42, 0.52, 0.6, 0.8, 0.92, 0.98, 1.05, 1.12, 1.2 };
-static const double HF[] = { 0, 100, 260, 430, 650, 870, 1110 };
-static const double BF[] = { 0, 0.16, 0.28, 0.37, 0.42, 0.47, 0.52 };
-static const double H8[] = { 0, 58, 90, 123, 142, 168, 188, 207, 230, 253, 279, 300, 410, 610, 1000, 1490, 2000, 2500, 3000, 4100, 10000, 20000, 30000 };
-static const double B8[] = { 0, 0.07, 0.13, 0.25, 0.35, 0.61, 0.79, 0.93, 1.05, 1.14, 1.2, 1.24, 1.34, 1.44, 1.51, 1.57, 1.60, 1.625, 1.64, 1.75, 1.86, 1.975, 2.05 };
-static const double H3[] = { 0, 25, 41, 54, 64, 74, 87, 103, 123, 155, 200, 300, 410, 610, 1000, 1490, 2000, 2500, 3000, 4100, 10000, 20000, 30000 };
-static const double B3[] = { 0, 0.07, 0.18, 0.38, 0.55, 0.70, 0.85, 0.965, 1.06, 1.16, 1.23, 1.28, 1.36, 1.40, 1.44, 1.48, 1.50, 1.53, 1.55, 1.62, 1.75, 1.88, 1.96 };
-static const kenn_t KENN[WS_ANZAHL] = {
-    { "keine", 0, NULL, NULL },
-    { "Elektroblech/Stahlguss", NEL(HE), HE, BE },
-    { "hochleg. Elektroblech", NEL(HL), HL, BL },
-    { "Gusseisen", NEL(HG), HG, BG },
-    { "Ferrit", NEL(HF), HF, BF },
-    { "M800-50A", NEL(H8), H8, B8 },
-    { "M330-50A", NEL(H3), H3, B3 },
-};
-const char *ws_name(int ws) { return (ws > 0 && ws < WS_ANZAHL) ? KENN[ws].name : "keine"; }
 
 static double interp(const double *x, const double *y, int n, double v)
 {
@@ -757,32 +712,6 @@ static double interp(const double *x, const double *y, int n, double v)
         if (v <= x[i]) return y[i - 1] + (y[i] - y[i - 1]) * (v - x[i - 1]) / (x[i] - x[i - 1]);
     return y[n - 1];
 }
-double ws_b(int ws, double H)
-{
-    if (ws <= 0 || ws >= WS_ANZAHL) return MU0 * H;
-    return interp(KENN[ws].h, KENN[ws].b, KENN[ws].n, H);
-}
-double ws_h(int ws, double B)
-{
-    if (ws <= 0 || ws >= WS_ANZAHL) return B / MU0;
-    return interp(KENN[ws].b, KENN[ws].h, KENN[ws].n, B);
-}
-static double ws_hmax(int ws) { return KENN[ws].h[KENN[ws].n - 1]; }
-static double ws_bmax(int ws) { return KENN[ws].b[KENN[ws].n - 1]; }
-
-/* Kennlinie bis etwas ueber den Arbeitspunkt, mit Punkt */
-static void l_kurve_graf(int ws, double H, double B)
-{
-    double xmax = H * 2.5;
-    if (xmax < 500) xmax = 500;
-    if (xmax > ws_hmax(ws)) xmax = ws_hmax(ws);
-    graf_neu(2, ws_name(ws), "H in A/m", "B in T", 1);
-    GRAF.np = 100;
-    for (int i = 0; i < GRAF.np; i++) { GRAF.x[i] = xmax * i / (GRAF.np - 1); GRAF.y[0][i] = ws_b(ws, GRAF.x[i]); }
-    graf_name(0, ws_name(ws));
-    GRAF.apx = H; GRAF.apy = B;
-}
-
 static const char *SORTE[NSORTEN] = { "M800-50A", "M700-50A", "M530-50A", "M400-50A", "M350-50A", "M330-50A" };
 static const double P16[NSORTEN] = { 8.0, 6.85, 5.4, 4.45, 3.9, 3.45 };   /* W/kg bei 1.6 T (Diagramm) */
 const char *sorte_name(int s) { return (s >= 0 && s < NSORTEN) ? SORTE[s] : "?"; }
@@ -792,43 +721,11 @@ double sorte_pfe(int s, double B)
     if (s < 0 || s >= NSORTEN || B <= 0) return 0;
     return P16[s] * m_pow(B / 1.6, 1.95);
 }
-int sorte_ws(int s) { return s == 0 ? WS_M800 : (s == NSORTEN - 1 ? WS_M330 : 0); }
-
-int et5_kennlinie(out_t *o, int ws, double H, double B)
-{
-    if (ws <= 0 || ws >= WS_ANZAHL) { put(o, L_RESULT, "Werkstoff waehlen."); return 1; }
-    sb0(); sa("Kennlinie "); sa(ws_name(ws)); emit(o, L_HEAD);
-    put(o, L_INFO, "Werte aus dem Diagramm abgelesen (ca.)");
-    if (H > 0) {
-        B = ws_b(ws, H);
-        sb0(); sa("bei H = "); sv(H, "A/m"); sa(" ("); sn(H / 100); sa(" A/cm)"); emit(o, L_TEXT);
-        sb0(); sa("B = "); sv(B, "T"); emit(o, L_RESULT);
-    } else if (B > 0) {
-        if (B > ws_bmax(ws)) { put(o, L_RESULT, "B liegt ueber der Kennlinie (Saettigung)."); return 1; }
-        H = ws_h(ws, B);
-        sb0(); sa("bei B = "); sv(B, "T"); emit(o, L_TEXT);
-        sb0(); sa("H = "); sv(H, "A/m"); sa(" = "); sn(H / 100); sa(" A/cm"); emit(o, L_RESULT);
-    } else { put(o, L_RESULT, "H oder B eingeben."); return 1; }
-    put(o, L_HEAD, "Permeabilitaetszahl");
-    put(o, L_FORMULA, "mur = " FR_AUF "B" FR_STRICH "mu0*H" FR_ZU);
-    if (H > 0) { sb0(); sa("mur = "); fa(); sv(B, "T"); fm(); sa("1.2566E-6*"); sv(H, "A/m"); fz(); sa(" = "); sn(B / (MU0 * H)); emit(o, L_RESULT); }
-    put(o, L_INFO, "F1: Kennlinie mit Punkt");
-    l_kurve_graf(ws, H, B);
-    return 0;
-}
-
 int et5_blechvergleich(out_t *o, double B)
 {
     if (B <= 0) { put(o, L_RESULT, "B > 0 eingeben."); return 1; }
     sb0(); sa("Blechsorten bei B = "); sv(B, "T"); emit(o, L_HEAD);
-    put(o, L_INFO, "Werte aus den Diagrammen abgelesen (ca.)");
-    put(o, L_HEAD, "Feldstaerkeaufwand H");
-    for (int s = 0; s < NSORTEN; s++) {
-        int ws = sorte_ws(s);
-        if (!ws) continue;
-        double H = ws_h(ws, B);
-        sb0(); sa(sorte_name(s)); sa(": H = "); sn(H / 100); sa(" A/cm = "); sv(H, "A/m"); emit(o, L_RESULT);
-    }
+    put(o, L_INFO, "Werte aus dem Diagramm abgelesen (ca.)");
     put(o, L_HEAD, "Eisenverluste PFe (50 Hz)");
     if (B < 0.5 || B > 1.6) put(o, L_INFO, "Diagramm geht nur von 0.5 bis 1.6 T!");
     int best = 0;
@@ -839,9 +736,8 @@ int et5_blechvergleich(out_t *o, double B)
     put(o, L_HEAD, "Bewertung");
     sb0(); sa("Kleinste Verluste: "); sa(sorte_name(best)); emit(o, L_TEXT);
     put(o, L_TEXT, "Hoch siliziertes Blech (M330) hat nur etwa");
-    put(o, L_TEXT, "die halben Verluste, braucht aber bei hohem B");
-    put(o, L_TEXT, "mehr Feldstaerke. Fuer einen Netztrafo, der");
-    put(o, L_TEXT, "dauernd laeuft, zaehlen die Verluste:");
+    put(o, L_TEXT, "die halben Verluste. Fuer einen Netztrafo,");
+    put(o, L_TEXT, "der dauernd laeuft, zaehlen die Verluste:");
     put(o, L_RESULT, "-> M330-50A ist besser geeignet.");
     return 0;
 }
@@ -866,50 +762,13 @@ int et5_eisenverlust(out_t *o, int s, double B, double masse, double V)
     return 0;
 }
 
-int et5_spule_blech(out_t *o, int ws, double N, double l, double I, double faktor)
-{
-    if (ws <= 0 || N <= 0 || l <= 0 || I <= 0) { put(o, L_RESULT, "Werkstoff, N, l und I eingeben."); return 1; }
-    sb0(); sa("Spule auf "); sa(ws_name(ws)); emit(o, L_HEAD);
-    put(o, L_FORMULA, "H = " FR_AUF "I*N" FR_STRICH "l" FR_ZU);
-    double H1 = I * N / l, B1 = ws_b(ws, H1), mr1 = B1 / (MU0 * H1);
-    sb0(); sa("H1 = "); fa(); sv(I, "A"); sa("*"); sn(N); fm(); sv(l, "m"); fz(); sa(" = "); sv(H1, "A/m"); emit(o, L_RESULT);
-    sb0(); sa("   = "); sn(H1 / 100); sa(" A/cm"); emit(o, L_INFO);
-    sb0(); sa("B1 aus Kennlinie: "); sv(B1, "T"); sa(" (ca.)"); emit(o, L_RESULT);
-    put(o, L_FORMULA, "mur = " FR_AUF "B" FR_STRICH "mu0*H" FR_ZU);
-    sb0(); sa("mur1 = "); fa(); sv(B1, "T"); fm(); sa("1.2566E-6*"); sv(H1, "A/m"); fz(); sa(" = "); sn(mr1); emit(o, L_RESULT);
-    double H2 = H1, B2 = B1;
-    if (faktor > 0 && faktor != 1) {
-        sb0(); sa("Strom mal "); sn(faktor); emit(o, L_HEAD);
-        H2 = H1 * faktor; B2 = ws_b(ws, H2);
-        sb0(); sa("H2 = "); sn(faktor); sa("*H1 = "); sv(H2, "A/m"); sa(" = "); sn(H2 / 100); sa(" A/cm"); emit(o, L_TEXT);
-        sb0(); sa("B2 aus Kennlinie: "); sv(B2, "T"); sa(" (ca.)"); emit(o, L_RESULT);
-        sb0(); sa("mur2 = "); sn(B2 / (MU0 * H2)); emit(o, L_TEXT);
-        sb0(); sa("B steigt nur um Faktor "); sn(B2 / B1); sa(" (Saettigung)"); emit(o, L_INFO);
-        put(o, L_HEAD, "Verhaeltnis der Ummagnetisierungsverluste");
-        int s = ws == WS_M800 ? 0 : (ws == WS_M330 ? NSORTEN - 1 : -1);
-        if (s >= 0) {
-            double p1 = sorte_pfe(s, B1), p2 = sorte_pfe(s, B2);
-            sb0(); sa("PFe1 = "); sn(p1); sa(" W/kg   PFe2 = "); sn(p2); sa(" W/kg"); emit(o, L_TEXT);
-            sb0(); fa(); sa("PFe2"); fm(); sa("PFe1"); fz(); sa(" = "); sn(p2 / p1); emit(o, L_RESULT);
-        }
-        sb0(); sa("Faustregel PFe ~ B^2: ("); fa(); sn(B2); fm(); sn(B1); fz(); sa(")^2 = "); sn(B2 * B2 / (B1 * B1)); emit(o, L_TEXT);
-    }
-    l_kurve_graf(ws, H2, B2);
-    if (faktor > 0 && faktor != 1) { GRAF.apx2 = H1; GRAF.apy2 = B1; }
-    put(o, L_INFO, "F1: Kennlinie mit Arbeitspunkt(en)");
-    return 0;
-}
-
-int et5_luftspalt(out_t *o, int ws, double B, double H, double mur, double lFe, double s, double verh)
+int et5_luftspalt(out_t *o, double B, double H, double mur, double lFe, double s, double verh)
 {
     put(o, L_HEAD, "Permeabilitaetszahl des Eisens");
     double HFe = 0;
     if (mur <= 0) {
-        if (ws > 0 && B > 0) {
-            HFe = ws_h(ws, B);
-            sb0(); sa("H aus Kennlinie "); sa(ws_name(ws)); sa(": "); sv(HFe, "A/m"); emit(o, L_TEXT);
-        } else if (B > 0 && H > 0) HFe = H;
-        if (HFe <= 0 || B <= 0) { put(o, L_RESULT, "mu_r oder B mit H/Werkstoff eingeben."); return 1; }
+        if (B > 0 && H > 0) HFe = H;
+        if (HFe <= 0 || B <= 0) { put(o, L_RESULT, "mu_r oder B mit H (aus der Kennlinie) eingeben."); return 1; }
         mur = B / (MU0 * HFe);
         sb0(); sa("mur = "); fa(); sa("B"); fm(); sa("mu0*H"); fz(); sa(" = "); fa(); sv(B, "T"); fm(); sa("1.2566E-6*"); sv(HFe, "A/m"); fz(); sa(" = "); sn(mur); emit(o, L_RESULT);
     } else {
