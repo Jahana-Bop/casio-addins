@@ -826,7 +826,7 @@ int et5_verzweigt(out_t *o, double N, double A, double l1, double l2, double l3,
     sb0(); sa("B3 = Phi3/A = "); sv(Phi3, "Wb"); sa("/"); sn(A * 1e4); sa(" cm^2 = "); sv(B3, "T"); emit(o, L_RESULT);
     if (H3 <= 0) {
         sb0(); sa("-> Lies H3 bei B3 = "); sv(B3, "T"); sa(" ab"); emit(o, L_RESULT);
-        put(o, L_INFO, "und trage H3 ein (EXIT, dann wieder hier).");
+        put(o, L_INFO, "F2 = zur Eingabe, dort H3 eintragen.");
         return 0;
     }
     double Th3 = H3 * lM, mu3 = B3 / (MU0 * H3), Rm3 = Th3 / Phi3;
@@ -839,7 +839,7 @@ int et5_verzweigt(out_t *o, double N, double A, double l1, double l2, double l3,
     sb0(); sa("H2 = Theta3/lR = "); sv(Th3, "A"); sa("/"); sv(lR, "m"); sa(" = "); sv(H2, "A/m"); emit(o, L_RESULT);
     if (B2 <= 0) {
         sb0(); sa("-> Lies B2 bei H2 = "); sv(H2, "A/m"); sa(" ab"); emit(o, L_RESULT);
-        put(o, L_INFO, "(sehr klein, z.B. 0.05 T, aber nicht 0)");
+        put(o, L_INFO, "F2 = zur Eingabe (B2 klein, aber nicht 0).");
         return 0;
     }
     double Phi2 = B2 * A, mu2 = B2 / (MU0 * H2), Rm2 = Th3 / Phi2;
@@ -852,7 +852,7 @@ int et5_verzweigt(out_t *o, double N, double A, double l1, double l2, double l3,
     sb0(); sa("B1 = Phi1/A = "); sv(B1, "T"); emit(o, L_RESULT);
     if (H1 <= 0) {
         sb0(); sa("-> Lies H1 bei B1 = "); sv(B1, "T"); sa(" ab"); emit(o, L_RESULT);
-        put(o, L_INFO, "und trage H1 ein (EXIT, dann wieder hier).");
+        put(o, L_INFO, "F2 = zur Eingabe, dort H1 eintragen.");
         return 0;
     }
     double Th1 = H1 * lL, mu1 = B1 / (MU0 * H1), Rm1 = Th1 / Phi1;
@@ -895,7 +895,7 @@ int et5_gescherte(out_t *o, double B, double H, double lFe, double mur)
 
 int et5_induktion(out_t *o, double N, int n, const double *t, const double *phi)
 {
-    if (n < 2 || N <= 0) { put(o, L_RESULT, "N und mindestens 2 Punkte eingeben."); return 1; }
+    if (n < 2 || N <= 0) { put(o, L_RESULT, "N und 2 bis 8 Punkte eingeben."); return 1; }
     put(o, L_HEAD, "Induktionsgesetz");
     put(o, L_FORMULA, "u = -N*" FR_AUF "dPhi" FR_STRICH "dt" FR_ZU);
     graf_neu(2, "Induzierte Spannung", "t in ms", "u in V", 1);

@@ -64,6 +64,8 @@ static void itoa_s(int v, char *b)
 /* WIEDER = 1: im Ergebnis wurde F2 (EINGABE) gedrueckt -> das naechste Menue waehlt
  * sofort wieder denselben Punkt, die Eingaben sind noch gespeichert */
 static int WIEDER = 0;
+/* OHNE_EINGABE = 1: Ergebnis ohne Eingabemaske (Theorie, Formeln) -> keine F2-Taste */
+static int OHNE_EINGABE = 0;
 
 /* ---------------- Auswahlmenue ---------------- */
 static int menu_d(const char *ttl, const char **items, const char **desc, int n, int sel)
@@ -316,7 +318,7 @@ static int results(const char *ttl)
             drect(DWIDTH - 4, by, DWIDTH - 2, by + bh, COL_HEAD);
         }
         if (GRAF.art) fkey(0, "GRAFIK");
-        fkey(1, "EINGABE");
+        if (!OHNE_EINGABE) fkey(1, "EINGABE");
         fkey(5, "MENUE");
         dupdate();
         key_event_t e = taste();
@@ -325,12 +327,13 @@ static int results(const char *ttl)
         else if (e.key == KEY_LEFT) top -= vis > 1 ? vis - 1 : 1;
         else if (e.key == KEY_RIGHT) { if (top + vis < nrows) top += vis > 1 ? vis - 1 : 1; }
         else if (e.key == KEY_F1 && GRAF.art) grafik();
-        else if (e.key == KEY_F2) { WIEDER = 1; return 2; }
+        else if (e.key == KEY_F2 && !OHNE_EINGABE) { WIEDER = 1; return 2; }
         else if (e.key == KEY_EXIT || e.key == KEY_F6 || e.key == KEY_EXE) return 1;
     }
 }
 
 static void neu(void) { out_clear(&OUT); GRAF.art = 0; }
+static void zeige_text(const char *ttl) { OHNE_EINGABE = 1; results(ttl); OHNE_EINGABE = 0; }
 
 static int ask_anzahl(const char *ttl, const char *was, int mn, int mx)
 {
@@ -367,7 +370,10 @@ static void rechner(int nr)
 }
 
 /* ---------------- Bereiche ---------------- */
-/* Verzweigter Kern: Kennlinie schrittweise vom Blatt ablesen (H3, dann B2, dann H1) */
+/* Verzweigter Kern: Kennlinie schrittweise vom Blatt ablesen (H3, dann B2, dann H1).
+ * F2 im Ergebnis = zurueck in die Eingabe (Werte bleiben), EXIT/F6 = zurueck ins Menue.
+ * Beim Oeffnen aus dem Menue bleiben N, A, Laengen und Phi, die abgelesenen Werte werden
+ * geleert, damit keine Werte einer alten Aufgabe in die neue Rechnung rutschen. */
 static void verzweigt(void)
 {
     const char *ttl = "Verzweigter Kern";
@@ -375,13 +381,14 @@ static void verzweigt(void)
     F(f, 0, "Windungszahl N"); F(f, 1, "Querschnitt A (cm^2)"); F(f, 2, "l1 links (m, z.B. 65c)");
     F(f, 3, "l2 rechts (m)"); F(f, 4, "l3 Hoehe (m)"); F(f, 5, "Phi Mitte (Wb, 3.25m)");
     F(f, 6, "H3 bei B3 (A/m)"); F(f, 7, "B2 bei H2 (T)"); F(f, 8, "H1 bei B1 (A/m)");
-    int behalten = 0;
+    mem_laden(ttl, f, 9);
+    for (int i = 6; i < 9; i++) f[i].buf[0] = 0;
     for (;;) {
-        if (!form(ttl, "Wicklung links, 3 Schenkel. Lies H3, B2,", "H1 nacheinander von der Kennlinie ab.", f, 9, behalten)) return;
-        behalten = 1;
+        if (!form(ttl, "Wicklung links, 3 Schenkel. Lies H3, B2,", "H1 nacheinander von der Kennlinie ab.", f, 9, 1)) return;
         neu();
         et5_verzweigt(&OUT, f[0].val, f[1].val * 1e-4, f[2].val, f[3].val, f[4].val, f[5].val, f[6].val, f[7].val, f[8].val);
-        results(ttl);
+        if (results(ttl) != 2) return;
+        WIEDER = 0;       /* F2: hier selbst zurueck in die Eingabe, nicht ueber das Menue */
     }
 }
 
@@ -420,8 +427,10 @@ static void bereich_verluste(void)
         } else if (sel == 1) {
             static const char *so[NSORTEN];
             for (int i = 0; i < NSORTEN; i++) so[i] = sorte_name(i);
-            int s = menu("Blechsorte", so, NSORTEN, 0);
+            static int sorte = 0;
+            int s = menu("Blechsorte", so, NSORTEN, sorte);
             if (s < 0) continue;
+            sorte = s;
             field_t f[3]; F(f, 0, "Flussdichte B (T)"); F(f, 1, "Masse m (kg)"); F(f, 2, "oder Volumen (dm^3)");
             if (!form(it[1], "Masse oder Volumen (leer = nur p)", NULL, f, 3, 0)) continue;
             neu(); et5_eisenverlust(&OUT, s, f[0].val, f[1].val, f[2].val * 1e-3);
@@ -486,7 +495,7 @@ static void bereich_induktion(void)
         field_t fn[2]; F(fn, 0, "Windungszahl N"); F(fn, 1, "Anzahl Punkte (2-8)");
         if (!form(it[0], "Eckpunkte des Phi(t)-Diagramms", "z.B. N = 100, 4 Punkte", fn, 2, 0)) continue;
         int n = (int)(fn[1].val + 0.5);
-        if (n < 2 || n > 8) continue;
+        if (n < 2 || n > 8) { neu(); et5_induktion(&OUT, fn[0].val, 0, NULL, NULL); results(it[0]); continue; }
         static const char *LT[8] = { "t1 (s)", "t2 (s)", "t3 (s)", "t4 (s)", "t5 (s)", "t6 (s)", "t7 (s)", "t8 (s)" };
         static const char *LP[8] = { "Phi1 (Wb)", "Phi2 (Wb)", "Phi3 (Wb)", "Phi4 (Wb)", "Phi5 (Wb)", "Phi6 (Wb)", "Phi7 (Wb)", "Phi8 (Wb)" };
         field_t f[16];
@@ -600,7 +609,7 @@ static void bereich_theorie(void)
         sel = menu("Theorie / Fragen zum Text", it, n, sel);
         if (sel < 0) return;
         neu(); et5_theorie(&OUT, sel);
-        results(it[sel]);
+        zeige_text(it[sel]);
     }
 }
 
@@ -624,7 +633,7 @@ int main(void)
     };
     static const char *desc[] = {
         "Theta, H, B, Phi, L, Rm, Polkraft: Rest leer",
-        "Zylinder, Ring, Eisenkern (+Spalt), Leitungen",
+        "Zylinder, Ring, Eisenkern, Leitungen, verzweigt",
         "Blechsorten, PFe = p*m, Hystereseverluste",
         "mu_eff, Spaltlaenge s, gescherte Kennlinie",
         "Leiter im Feld, 2 Leiter, Lorentz, Haltemagnet",
@@ -649,10 +658,10 @@ int main(void)
         case 6: bereich_ab6(); break;
         case 7: bereich_ab7(); break;
         case 8: bereich_theorie(); break;
-        case 9: neu(); et5_formeln(&OUT); results("Formelsammlung"); break;
+        case 9: neu(); et5_formeln(&OUT); zeige_text("Formelsammlung"); break;
         case 10:
-            if (OUT.n == 0) { neu(); et5_formeln(&OUT); results("Noch kein Ergebnis - Formeln"); }
-            else results(LETZT[0] ? LETZT : "Letztes Ergebnis");
+            if (OUT.n == 0) { neu(); et5_formeln(&OUT); zeige_text("Noch kein Ergebnis - Formeln"); }
+            else zeige_text(LETZT[0] ? LETZT : "Letztes Ergebnis");
             break;
         }
     }
