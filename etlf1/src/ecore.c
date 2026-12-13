@@ -39,7 +39,9 @@ int e_wert(const char *s, double *v, int *istG)
     }
     t[p] = 0;
     if (istG) *istG = g;
-    return m_eval(t, NULL, v);
+    int r = m_eval(t, NULL, v);
+    if (!r && !(*v == *v && *v < 1e300 && *v > -1e300)) r = 1;   /* unendlich/ungueltig: Zahl pruefen */
+    return r;
 }
 
 void efmt(double v, const char *einheit, char *buf)

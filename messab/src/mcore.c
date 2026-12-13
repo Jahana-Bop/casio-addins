@@ -33,6 +33,7 @@ double m_ln(double x)
 
 double m_exp(double x)
 {
+    if (x != x) return x;             /* NaN (z.B. aus unsinniger Eingabe): sonst Endlosschleife */
     if (x > 700) return 1e304;        /* sonst Milliarden Schleifendurchlaeufe */
     if (x < -700) return 0;
     long long k = (long long)(x / LN2 + (x < 0 ? -0.5 : 0.5));
