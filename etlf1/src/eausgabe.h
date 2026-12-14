@@ -47,6 +47,11 @@ static __attribute__((unused)) void emit(out_t *o, int kind)
     do {
         if (o->n >= MAXLINES) return;
         size_t take = len > LINELEN - 1 ? LINELEN - 1 : len;
+        if (take < len) {                       /* an einem Leerzeichen umbrechen, nicht im Wort */
+            size_t sp = take;
+            while (sp > 24 && s[sp] != ' ') sp--;
+            if (sp > 24) take = sp;
+        }
         memcpy(o->l[o->n].t, s, take);
         o->l[o->n].t[take] = 0;
         o->l[o->n].kind = (unsigned char)kind;

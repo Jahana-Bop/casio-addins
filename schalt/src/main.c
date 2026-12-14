@@ -235,6 +235,7 @@ static void schaltung(int opt, int hi, int A, int B)
         sc_enden(k, &a, &b); grad[a]++; grad[b]++;
         kante_xy(k, &ax, &ay, &bx, &by);
         int col = k == hi ? COL_CUR : e->t == T_W ? COL_WIRE : COL_COMP, lcol = col;
+        if (k == SC.last && k != hi) col = lcol = COL_RES;
         char lab[24] = "", t[16];
         if (e->t > T_W && !(e->t == T_P && e->part)) {
             if (e->t == T_P) sc_name_basis(&SC, k, lab); else sc_name(&SC, k, lab);
@@ -435,37 +436,70 @@ static void grafik(void)
     for (;;) { key_event_t e = taste(); if (e.key == KEY_EXIT || e.key == KEY_F6 || e.key == KEY_EXE) return; }
 }
 
+static void esb_zeile(int x, int y, int col, const char *a, cx_t z, const char *e, int polar)
+{
+    char t[64];
+    strcpy(t, a); sc_cfmt(z, e, polar, t + strlen(t)); dtext(x, y, col, t);
+}
+/* Ersatzschaltbild: F1 Spannungsquelle, F2 Stromquelle, jeweils mit Last und Formeln */
 static void esb_bild(void)
 {
-    char t[56];
     cx_t U0 = { ESB.U0r, ESB.U0i }, Ri = { ESB.Rir, ESB.Rii }, IK = { ESB.IKr, ESB.IKi };
-    dclear(C_WHITE);
-    title("Ersatzschaltbilder", dcac());
-    int y0 = LH + 14, X = 30, Y = 222;
-    dtext(X - 10, y0, COL_HEAD, "Spannungsquelle");
-    dtext(Y - 10, y0, COL_HEAD, "Stromquelle");
-    int t_ = y0 + LH + 14, b_ = t_ + 72;
-    /* Ersatzspannungsquelle: U0 senkrecht, Ri oben */
-    dline(X, t_, X, t_ + 24, COL_WIRE); bauteil(T_U, -1, 0, X, t_ + 24, X, t_ + 48, COL_COMP, "U0", COL_COMP); dline(X, t_ + 48, X, b_, COL_WIRE);
-    dline(X, t_, X + 30, t_, COL_WIRE); bauteil(T_R, 1, 0, X + 30, t_, X + 54, t_, COL_COMP, "Ri", COL_COMP); dline(X + 54, t_, X + 90, t_, COL_WIRE);
-    dline(X, b_, X + 90, b_, COL_WIRE);
-    kreis(X + 90, t_, 3, COL_WIRE); kreis(X + 90, b_, 3, COL_WIRE);
-    dtext(X + 96, t_ - FH / 2, COL_CUR, "A"); dtext(X + 96, b_ - FH / 2, COL_CUR, "B");
-    /* Ersatzstromquelle: IK und Ri parallel */
-    dline(Y, t_, Y, t_ + 24, COL_WIRE); bauteil(T_I, -1, 0, Y, t_ + 24, Y, t_ + 48, COL_COMP, "IK", COL_COMP); dline(Y, t_ + 48, Y, b_, COL_WIRE);
-    dline(Y + 40, t_, Y + 40, t_ + 24, COL_WIRE); bauteil(T_R, 1, 0, Y + 40, t_ + 24, Y + 40, t_ + 48, COL_COMP, "Ri", COL_COMP); dline(Y + 40, t_ + 48, Y + 40, b_, COL_WIRE);
-    dline(Y, t_, Y + 80, t_, COL_WIRE); dline(Y, b_, Y + 80, b_, COL_WIRE);
-    drect(Y + 39, t_ - 1, Y + 41, t_ + 1, COL_WIRE); drect(Y + 39, b_ - 1, Y + 41, b_ + 1, COL_WIRE);
-    kreis(Y + 80, t_, 3, COL_WIRE); kreis(Y + 80, b_, 3, COL_WIRE);
-    dtext(Y + 86, t_ - FH / 2, COL_CUR, "A"); dtext(Y + 86, b_ - FH / 2, COL_CUR, "B");
-    int yy = b_ + 10;
-    strcpy(t, "U0 = "); sc_cfmt(U0, "V", 1, t + 5); dtext(X - 10, yy, C_BLACK, t);
-    strcpy(t, "Ri = "); sc_cfmt(Ri, "Ohm", 0, t + 5); dtext(X - 10, yy + LH, C_BLACK, t);
-    strcpy(t, "IK = "); sc_cfmt(IK, "A", 1, t + 5); dtext(Y - 10, yy, C_BLACK, t);
-    strcpy(t, "Ri = "); sc_cfmt(Ri, "Ohm", 0, t + 5); dtext(Y - 10, yy + LH, C_BLACK, t);
-    fkey(5, "ZURUECK");
-    dupdate();
-    for (;;) { key_event_t e = taste(); if (e.key == KEY_EXIT || e.key == KEY_F6 || e.key == KEY_EXE) return; }
+    cx_t RL = { ESB.RL, 0 }, IL = { ESB.IL, 0 }, UL = { ESB.UL, 0 };
+    int art = 0;
+    for (;;) {
+        dclear(C_WHITE);
+        title(art ? "Ersatzstromquelle" : "Ersatzspannungsquelle", dcac());
+        int t_ = LH + 22, b_ = t_ + 66, X = 40;
+        if (!art) {
+            dline(X, t_, X, t_ + 21, COL_WIRE); bauteil(T_U, -1, 0, X, t_ + 21, X, t_ + 45, COL_COMP, "U0", COL_COMP); dline(X, t_ + 45, X, b_, COL_WIRE);
+            dline(X, t_, X + 30, t_, COL_WIRE); bauteil(T_R, 1, 0, X + 30, t_, X + 54, t_, COL_COMP, "Ri", COL_COMP); dline(X + 54, t_, X + 110, t_, COL_WIRE);
+        } else {
+            dline(X, t_, X, t_ + 21, COL_WIRE); bauteil(T_I, -1, 0, X, t_ + 21, X, t_ + 45, COL_COMP, "IK", COL_COMP); dline(X, t_ + 45, X, b_, COL_WIRE);
+            dline(X + 45, t_, X + 45, t_ + 21, COL_WIRE); bauteil(T_R, 1, 0, X + 45, t_ + 21, X + 45, t_ + 45, COL_COMP, "Ri", COL_COMP); dline(X + 45, t_ + 45, X + 45, b_, COL_WIRE);
+            dline(X, t_, X + 110, t_, COL_WIRE);
+            drect(X + 44, t_ - 1, X + 46, t_ + 1, COL_WIRE); drect(X + 44, b_ - 1, X + 46, b_ + 1, COL_WIRE);
+        }
+        dline(X, b_, X + 110, b_, COL_WIRE);
+        kreis(X + 80, t_, 3, COL_WIRE); kreis(X + 80, b_, 3, COL_WIRE);
+        dtext(X + 72, t_ + 5, COL_CUR, "A"); dtext(X + 72, b_ - FH - 4, COL_CUR, "B");
+        if (ESB.hatRL) {
+            dline(X + 110, t_, X + 110, t_ + 21, COL_WIRE); bauteil(T_R, 1, 0, X + 110, t_ + 21, X + 110, t_ + 45, COL_RES, "RL", COL_RES); dline(X + 110, t_ + 45, X + 110, b_, COL_WIRE);
+            drect(X + 109, t_ - 1, X + 111, t_ + 1, COL_WIRE);
+        }
+        int x2 = 190, y = t_ - 6;
+        if (!art) {
+            esb_zeile(x2, y, C_BLACK, "U0 = ", U0, "V", 1); y += LH;
+            esb_zeile(x2, y, C_BLACK, "Ri = ", Ri, "Ohm", 0); y += LH;
+            esb_zeile(x2, y, COL_INFO, "(IK = U0/Ri = ", IK, "A)", 1); y += LH + 4;
+        } else {
+            esb_zeile(x2, y, C_BLACK, "IK = ", IK, "A", 1); y += LH;
+            esb_zeile(x2, y, C_BLACK, "Ri = ", Ri, "Ohm", 0); y += LH;
+            esb_zeile(x2, y, COL_INFO, "(U0 = IK*Ri = ", U0, "V)", 1); y += LH + 4;
+        }
+        if (ESB.hatRL) {
+            esb_zeile(x2, y, COL_RES, "RL = ", RL, "Ohm", 0); y += LH;
+            esb_zeile(x2, y, COL_RES, "I = ", IL, "A", 0); y += LH;
+            esb_zeile(x2, y, COL_RES, "U = ", UL, "V", 0);
+        }
+        int yf = b_ + 12;
+        if (!art) {
+            dtext(10, yf, COL_FORM, "Grundstromkreis:  I = U0/(Ri + RL)");
+            dtext(10, yf + LH, COL_FORM, "Spannungsteiler:  U = U0*RL/(Ri + RL)");
+        } else {
+            dtext(10, yf, COL_FORM, "Stromteiler:  I = IK*Ri/(Ri + RL)");
+            dtext(10, yf + LH, COL_FORM, "U = I*RL = IK*(Ri||RL)");
+        }
+        dtext(10, yf + 2 * LH, COL_INFO, "Umrechnen: U0 = IK*Ri,  IK = U0/Ri");
+        fkey_c(0, "U-QUELLE", !art); fkey_c(1, "I-QUELLE", art);
+        fkey(5, "ZURUECK");
+        dupdate();
+        key_event_t e = taste();
+        if (e.key == KEY_F1) art = 0;
+        else if (e.key == KEY_F2) art = 1;
+        else if (e.key == KEY_LEFT || e.key == KEY_RIGHT) art = !art;
+        else if (e.key == KEY_EXIT || e.key == KEY_F6 || e.key == KEY_EXE) return;
+    }
 }
 
 /* ---------------- Rechenweg anzeigen ---------------- */
@@ -763,7 +797,7 @@ static const char *const MENUE[7][6] = {
     { "DRAHT", "BAUTEIL", "WERT", "DREHEN", "RECHNEN", "MEHR" },
     { "R", "POTI", "C", "L", "DIODE", "QUELLE" },
     { "U-QUELLE", "I-QUELLE", "", "", "", "" },
-    { "WERT", "X ?", "VORGABE", "", "", "" },
+    { "WERT", "X ?", "VORGABE", "LAST", "", "" },
     { "U", "I", "P", "", "", "LOESCH" },
     { "WERTE", "MASCHE", "TEILER", "ERSATZ", "TABELLE", "2 MESS." },
     { "MASSE", "KLEMME", "DC/AC", "BEISP.", "NEU", "HILFE" },
@@ -852,6 +886,10 @@ int main(void)
             if (f == 1) wert_aendern();
             else if (f == 2) unbekannt_umschalten();
             else if (f == 3) { if (k >= 0 && SC.e[k].t > T_W) menue = M_VORG; else meldung("Cursor auf ein Bauteil stellen"); }
+            else if (f == 4) {
+                if (k < 0 || !(SC.e[k].t == T_R || SC.e[k].t == T_L || SC.e[k].t == T_C)) meldung("Cursor auf einen Widerstand (R, L, C) stellen");
+                else meldung(sc_last(&SC, k) ? "Als Last RL markiert: F5 > F4 Ersatz" : "Last-Markierung entfernt");
+            }
             break;
         case M_VORG:
             if (f <= 3) vorgabe(f == 1 ? 'U' : f == 2 ? 'I' : 'P');

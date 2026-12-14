@@ -1,5 +1,6 @@
 /* SCHALT - Rechenkern (siehe score.h). Gleiche Logik wie der HTML-Prototyp. */
 #include <string.h>
+#include <stdarg.h>
 #include "score.h"
 #include "eausgabe.h"
 
@@ -141,6 +142,7 @@ void sc_neu(schaltung_t *s)
 {
     memset(s, 0, sizeof *s);
     s->gnd = s->kla = s->klb = -1;
+    s->last = -1;
     s->f = 50;
     for (int k = 0; k < SC_NE; k++) s->e[k].pk = -1;
 }
@@ -153,6 +155,7 @@ void sc_name_basis(const schaltung_t *s, int k, char *buf)
 }
 void sc_name(const schaltung_t *s, int k, char *buf)
 {
+    if (k == s->last && s->e[k].t == T_R) { strcpy(buf, "RL"); return; }
     sc_name_basis(s, k, buf);
     if (s->e[k].t == T_P) strcat(buf, s->e[k].part ? "b" : "a");
 }
@@ -168,6 +171,7 @@ int sc_naechste_nr(const schaltung_t *s, int t)
 void sc_loesche(schaltung_t *s, int k)
 {
     if (k < 0 || k >= SC_NE) return;
+    if (s->last == k) s->last = -1;
     if (s->e[k].t == T_P && s->e[k].pk >= 0) { int p = s->e[k].pk; memset(&s->e[p], 0, sizeof s->e[p]); s->e[p].pk = -1; }
     memset(&s->e[k], 0, sizeof s->e[k]);
     s->e[k].pk = -1;
@@ -181,6 +185,14 @@ void sc_setze(schaltung_t *s, int k, int t)
     e->n = (signed char)(t == T_W ? 0 : sc_naechste_nr(s, t));
     e->v = DEFW[t];
     e->dir = (signed char)((t == T_U || t == T_I) && !ist_h(k) ? -1 : 1);
+}
+int sc_last(schaltung_t *s, int k)
+{
+    if (k < 0 || k >= SC_NE) return 0;
+    int t = s->e[k].t;
+    if (s->last == k || !(t == T_R || t == T_L || t == T_C)) { if (s->last == k) s->last = -1; return 0; }
+    s->last = (short)k;
+    return 1;
 }
 int sc_poti(schaltung_t *s, int k)
 {
@@ -1153,15 +1165,187 @@ static int quellen_p(const schaltung_t *s, const sres_t *r, double *Pq)
     return *Pq > 0;
 }
 
+/* ---------- Formeln mit Bauteilnamen (Ersatzquelle) ---------- */
+static short SPPAR[SPMAX];
+static void sp_eltern(int i, int par) { SPPAR[i] = (short)par; if (SPN[i].typ) { sp_eltern(SPN[i].a, i); sp_eltern(SPN[i].b, i); } }
+/* Teilbaum als Formel: Reihe "+", parallel "||" (bindet staerker), Reihe in Parallel geklammert */
+static void sp_expr(int i, char *b, int n, int inpar)
+{
+    spn_t *p = &SPN[i];
+    size_t l = strlen(b);
+    if ((int)l >= n - 8) return;
+    if (!p->typ) { strncat(b, p->sym, n - l - 1); return; }
+    int kl = inpar && p->typ == 's';
+    if (kl) strcat(b, "(");
+    sp_expr(p->a, b, n, p->typ == 'p');
+    strncat(b, p->typ == 'p' ? "||" : " + ", n - strlen(b) - 1);
+    sp_expr(p->b, b, n, p->typ == 'p');
+    if (kl && (int)strlen(b) < n - 1) strcat(b, ")");
+}
+static void sa_expr(int i, int inpar) { char t[96]; t[0] = 0; sp_expr(i, t, sizeof t, inpar); sa(t); }
+static int ist_blatt_von(int leaf, int root) { if (root < 0) return 0; for (int i = leaf; i >= 0; i = SPPAR[i]) if (i == root) return 1; return 0; }
+
+/* Spannung an einem Bauteil (Blatt) ueber Spannungsteiler-Formeln vom Quellen-Baum aus.
+ * Schreibt Formel- und Zahlenzeile, Rueckgabe: Betrag der Spannung */
+static cx_t u_blatt(out_t *o, int leaf, int root, int qk, const schaltung_t *s3)
+{
+    const sel_t *q = &s3->e[qk];
+    short kette[40];
+    int nk = 0;
+    for (int i = leaf; SPPAR[i] >= 0 && nk < 40; i = SPPAR[i]) if (SPN[SPPAR[i]].typ == 's') kette[nk++] = (short)i;
+    cx_t U = q->t == T_U ? C(q->v, 0) : cmul(C(q->v, 0), SPN[root].Z);
+    sb0(); sa("U("); sa(SPN[leaf].sym); sa(") = "); sa(NB[qk]);
+    if (q->t == T_I) { sa("*"); if (SPN[root].typ) { sa("("); sa_expr(root, 0); sa(")"); } else sa(SPN[root].sym); }
+    for (int j = nk - 1; j >= 0; j--) { int c = kette[j], P = SPPAR[c]; sa("*"); fa(); sa_expr(c, 0); fm(); sa_expr(P, 0); fz(); }
+    if (nk == 0 && q->t == T_U) sa("  (parallel zur Quelle)");
+    emit(o, L_FORMULA);
+    sb0(); sa("      = "); sv(q->v, EINH[(int)q->t]);
+    if (q->t == T_I) { sa("*"); sZ(SPN[root].Z); }
+    for (int j = nk - 1; j >= 0; j--) {
+        int c = kette[j], P = SPPAR[c], d = SPN[P].a == c ? SPN[P].b : SPN[P].a;
+        cx_t f = cdiv(SPN[c].Z, cadd(SPN[c].Z, SPN[d].Z));
+        U = cmul(U, f);
+        sa("*"); fa(); sZ(SPN[c].Z); fm(); sZ(SPN[c].Z); sZplus(SPN[d].Z); fz();
+    }
+    sa(" = "); sU(U); emit(o, L_TEXT);
+    return U;
+}
+
+/* U0 zwischen A und B mit Teiler-Formeln, genau 1 Quelle in s3, nur Gleichstrom.
+ * Umlauf von A nach B ueber moeglichst wenige Bauteile. Rueckgabe 0 = ok */
+static int u0_teiler(out_t *o, const schaltung_t *s3, int A, int B, const char *U0n, cx_t *U0)
+{
+    int n0 = o->n;
+    SPS = s3;
+    if (s3->ac || sp_bauen(s3, 0) || nSRC != 1 || SPCAP) return 1;
+    int nleaf = nSPN, qk = SRC[0].k;
+    const sel_t *el = &s3->e[qk];
+    int T1 = el->dir > 0 ? SRC[0].n2 : SRC[0].n1, T2 = el->dir > 0 ? SRC[0].n1 : SRC[0].n2;
+    if (T1 == T2) return 1;
+    sb0(); sa("Zusammenfassen von "); sa(NB[qk]); sa(" aus:"); emit(o, L_INFO);
+    int root = sp_reduzieren(o, T1, T2);
+    if (root == -2) { o->n = n0; return 1; }
+    for (int i = 0; i < nSPN; i++) SPPAR[i] = -1;
+    if (root >= 0) { sb0(); sa("Rges = "); sa_expr(root, 0); sa(" = "); sZ(SPN[root].Z); emit(o, L_TEXT); sp_eltern(root, -1); }
+    else put(o, L_INFO, "Kein geschlossener Kreis -> kein Strom.");
+    if (sc_loese(s3, &RT)) { o->n = n0; return 1; }
+    /* Knoten-Graph: Blaetter und die Quelle als Kanten, kuerzester Weg A -> B */
+    short rep[SC_NN], dist[SC_NN], von[SC_NN], vk[SC_NN];
+    for (int p = 0; p < SC_NN; p++) { rep[p] = -1; dist[p] = 30000; von[p] = -1; vk[p] = -1; }
+    for (int p = 0; p < SC_NN; p++) if (rep[nfind(p)] < 0) rep[nfind(p)] = (short)p;
+    int a = nfind(A), b = nfind(B);
+    if (a == b) { o->n = n0; return 1; }
+    char fertig[SC_NN];
+    memset(fertig, 0, sizeof fertig);
+    dist[a] = 0;
+    for (;;) {
+        int u = -1;
+        for (int p = 0; p < SC_NN; p++) if (!fertig[p] && dist[p] < 30000 && (u < 0 || dist[p] < dist[u])) u = p;
+        if (u < 0 || u == b) break;
+        fertig[u] = 1;
+        for (int i = 0; i <= nleaf; i++) {
+            int x, y, w;
+            if (i < nleaf) { if (SPN[i].typ) continue; x = SPN[i].n1; y = SPN[i].n2; w = 2; }
+            else { x = SRC[0].n1; y = SRC[0].n2; w = 3; }
+            int z = x == u ? y : y == u ? x : -1;
+            if (z < 0 || fertig[z] || dist[u] + w >= dist[z]) continue;
+            dist[z] = (short)(dist[u] + w); von[z] = (short)u; vk[z] = (short)i;
+        }
+    }
+    if (dist[b] >= 30000) { o->n = n0; return 1; }
+    short weg[40], wvon[40];
+    int nw = 0;
+    for (int z = b; z != a && nw < 40; z = von[z]) { weg[nw] = vk[z]; wvon[nw] = von[z]; nw++; }
+    /* Reihenfolge A -> B */
+    short wi[40], wx[40]; int sg[40];
+    for (int j = 0; j < nw; j++) { wi[j] = weg[nw - 1 - j]; wx[j] = wvon[nw - 1 - j]; }
+    cx_t sum = C(0, 0);
+    for (int j = 0; j < nw; j++) {
+        int i = wi[j], x = wx[j];
+        int y = i < nleaf ? (SPN[i].n1 == x ? SPN[i].n2 : SPN[i].n1) : (SRC[0].n1 == x ? SRC[0].n2 : SRC[0].n1);
+        cx_t d = csub(RT.pot[rep[x]], RT.pot[rep[y]]);
+        sg[j] = d.re > 0 ? 1 : d.re < 0 ? -1 : 0;
+        sum = cadd(sum, d);
+    }
+    sb0(); sa("Umlauf von A nach B: "); sa(U0n); sa(" =");
+    int erst = 1;
+    for (int j = 0; j < nw; j++) {
+        if (!sg[j]) continue;
+        sa(sg[j] < 0 ? " - " : erst ? " " : " + "); erst = 0;
+        if (wi[j] < nleaf) { sa("U("); sa(SPN[wi[j]].sym); sa(")"); } else sa(NB[qk]);
+    }
+    if (erst) sa(" 0");
+    emit(o, L_FORMULA);
+    for (int j = 0; j < nw; j++) {
+        int i = wi[j];
+        if (i >= nleaf) continue;
+        if (!sg[j] || !ist_blatt_von(i, root)) { sb0(); sa("U("); sa(SPN[i].sym); sa(") = 0 (kein Strom)"); emit(o, L_INFO); continue; }
+        cx_t u = u_blatt(o, i, root, qk, s3);
+        cx_t d = csub(RT.pot[rep[wx[j]]], RT.pot[rep[i < nleaf ? (SPN[i].n1 == wx[j] ? SPN[i].n2 : SPN[i].n1) : 0]]);
+        if (eabs(eabs(u.re) - eabs(d.re)) > 1e-6 * (eabs(d.re) + 1e-9)) { o->n = n0; return 1; }
+    }
+    sb0(); sa(U0n); sa(" =");
+    erst = 1;
+    for (int j = 0; j < nw; j++) {
+        if (!sg[j]) continue;
+        int i = wi[j], x = wx[j];
+        int y = i < nleaf ? (SPN[i].n1 == x ? SPN[i].n2 : SPN[i].n1) : (SRC[0].n1 == x ? SRC[0].n2 : SRC[0].n1);
+        cx_t d = csub(RT.pot[rep[x]], RT.pot[rep[y]]);
+        sa(sg[j] < 0 ? " - " : erst ? " " : " + "); erst = 0;
+        sv(eabs(d.re), "V");
+    }
+    int nz = 0;
+    for (int j = 0; j < nw; j++) if (sg[j]) nz++;
+    if (nz > 1) { sa(" = "); sU(sum); } else if (!nz) sa(" 0 V");
+    emit(o, L_RESULT);
+    *U0 = sum;
+    return 0;
+}
+
+/* U0 mit Ueberlagerung: jede Quelle allein, die anderen = 0. Rueckgabe 0 = ok */
+static schaltung_t S3;
+static int u0_ueberlagerung(out_t *o, const schaltung_t *s2, int A, int B, cx_t *U0)
+{
+    int n0 = o->n, qs[8], nq = 0;
+    for (int k = 0; k < SC_NE && nq < 8; k++) if (s2->e[k].t == T_U || s2->e[k].t == T_I) qs[nq++] = k;
+    if (nq < 2) return 1;
+    put(o, L_INFO, "Ueberlagerung: jede Quelle allein, die anderen = 0");
+    put(o, L_INFO, "(Spannungsquelle -> Draht, Stromquelle -> offen)");
+    cx_t sum = C(0, 0), teil[8];
+    for (int j = 0; j < nq; j++) {
+        S3 = *s2;
+        for (int i = 0; i < nq; i++) if (i != j) {
+            int k = qs[i];
+            if (S3.e[k].t == T_U) { sc_loesche(&S3, k); S3.e[k].t = T_W; } else sc_loesche(&S3, k);
+        }
+        char nm[20];
+        strcpy(nm, "U0("); strcat(nm, NB[qs[j]]); strcat(nm, ")");
+        sb0(); sa("Anteil von "); sa(NB[qs[j]]); emit(o, L_HEAD);
+        if (u0_teiler(o, &S3, A, B, nm, &teil[j])) { o->n = n0; return 1; }
+        sum = cadd(sum, teil[j]);
+    }
+    put(o, L_HEAD, "Summe der Anteile");
+    sb0(); sa("U0 =");
+    for (int j = 0; j < nq; j++) { sa(j ? " + " : " "); sa("U0("); sa(NB[qs[j]]); sa(")"); }
+    emit(o, L_FORMULA);
+    sb0(); sa("U0 =");
+    for (int j = 0; j < nq; j++) { if (j) { if (teil[j].re < 0) sa(" - "); else sa(" + "); sU(C(eabs(teil[j].re), 0)); } else { sa(" "); sU(teil[j]); } }
+    sa(" = "); sU(sum); emit(o, L_RESULT);
+    *U0 = sum;
+    return 0;
+}
+
 int sc_ersatz(out_t *o, schaltung_t *s, int cur)
 {
     int A, B, lk = -1;
-    ESB.ok = 0;
+    ESB.ok = 0; ESB.hatRL = 0;
     if (x_unbek_kopf(o, s)) return 1;
     namen(s);
-    if (cur >= 0 && (s->e[cur].t == T_R || s->e[cur].t == T_L || s->e[cur].t == T_C)) { lk = cur; sc_enden(lk, &A, &B); }
+    int lt = s->last >= 0 ? s->e[s->last].t : 0;
+    if (s->last >= 0 && (lt == T_R || lt == T_L || lt == T_C)) { lk = s->last; sc_enden(lk, &A, &B); }
+    else if (cur >= 0 && (s->e[cur].t == T_R || s->e[cur].t == T_L || s->e[cur].t == T_C)) { lk = cur; sc_enden(lk, &A, &B); }
     else if (s->kla >= 0 && s->klb >= 0) { A = s->kla; B = s->klb; }
-    else { put(o, L_RESULT, "Cursor auf die Last (R, L, C) stellen oder"); put(o, L_RESULT, "Klemmen A und B setzen (F6 > F2)."); return 1; }
+    else { put(o, L_RESULT, "Last markieren (F3 > F4) oder Cursor auf"); put(o, L_RESULT, "die Last stellen oder Klemmen A, B setzen."); return 1; }
     kopf_f(o, s, "Ersatzspannungs-/Ersatzstromquelle");
     S2 = *s;
     if (lk >= 0) {
@@ -1181,7 +1365,11 @@ int sc_ersatz(out_t *o, schaltung_t *s, int cur)
     if (T1 == T2) { sb0(); sa("A und B sind direkt verbunden -> "); sa(cap ? "Kurzschluss" : RiN); if (!cap) sa(" = 0"); emit(o, L_RESULT); }
     else {
         int root = sp_reduzieren(o, T1, T2);
-        if (root >= 0) { Ri = SPN[root].Z; sb0(); sa(cap ? "C_AB" : RiN); sa(" = "); sa(SPN[root].sym); sa(" = "); sfe(root); emit(o, L_RESULT); }
+        if (root >= 0) {
+            Ri = SPN[root].Z;
+            if (SPN[root].typ && !cap) { sb0(); sa(RiN); sa(" = "); sa_expr(root, 0); emit(o, L_FORMULA); }
+            sb0(); sa(cap ? "C_AB" : RiN); sa(" = "); sa(SPN[root].sym); sa(" = "); sfe(root); emit(o, L_RESULT);
+        }
         else if (root == -1) { hatRi = 0; put(o, L_RESULT, cap ? "Kein Kondensator zwischen A und B -> C_AB = 0" : "Kein Bauteil zwischen A und B -> Ri unendlich"); }
         else {
             put(o, L_INFO, "Nicht nur Reihe/Parallel (z.B. Bruecke):");
@@ -1191,7 +1379,7 @@ int sc_ersatz(out_t *o, schaltung_t *s, int cur)
         }
     }
     if (cap) { ESB.ok = 0; sc_loese(s, &RES); return 0; }
-    put(o, L_HEAD, "2) Leerlaufspannung U0 (Last weg)");
+    put(o, L_HEAD, "2) Leerlaufspannung U0 (Last abgetrennt)");
     if (sc_loese(&S2, &RT)) { put(o, L_RESULT, FEHLER); return 1; }
     if (RT.comp[A] < 0 || RT.comp[B] < 0 || RT.comp[A] != RT.comp[B]) { put(o, L_RESULT, "A und B haengen nicht zusammen, U0 ist unbestimmt."); return 1; }
     cx_t pA = RT.pot[A], pB = RT.pot[B], U0 = csub(pA, pB);
@@ -1201,27 +1389,40 @@ int sc_ersatz(out_t *o, schaltung_t *s, int cur)
     else if (RT.M == 0) { put(o, L_TEXT, "Ohne Last kein geschlossener Kreis -> kein Strom,"); put(o, L_TEXT, "also faellt an keinem Bauteil Spannung ab."); }
     else {
         int ok = 0;
-        if (nsrc == 1 && !nd) {
-            out_t *tmp = o;              /* Teiler-Rechenweg direkt anhaengen; bei Misserfolg zuruecknehmen */
-            int n0 = tmp->n;
+        cx_t Ut;
+        if (!s->ac && !nd) {
+            if (nsrc == 1) ok = !u0_teiler(o, &S2, A, B, "U0", &Ut);
+            else ok = !u0_ueberlagerung(o, &S2, A, B, &Ut);
+            if (ok && eabs(Ut.re - U0.re) > 1e-6 * (eabs(U0.re) + 1e-9)) ok = 0;
+        }
+        if (!ok && nsrc == 1 && !nd) {
+            int n0 = o->n;
             put(o, L_INFO, "Rechenweg mit Teiler-Regel:");
-            if (teiler_zeilen(o, &S2, 1) == 0) ok = 1; else tmp->n = n0;
+            if (teiler_zeilen(o, &S2, 1) == 0) ok = 2; else o->n = n0;
         }
         if (!ok) { put(o, L_INFO, "Rechenweg mit Maschenstromverfahren:"); masche_zeilen(o, &S2, &RT); }
+        if (ok != 1) {
+            put(o, L_HEAD, "-> U0 zwischen A und B");
+            sb0(); sa("U0 = phi(A) - phi(B) = "); sU(pA); sa(" - "); scx(pB, "V", 1, 1); sa(" = "); sU(U0); emit(o, L_RESULT);
+            put(o, L_INFO, "(phi = Potential gegen den Bezugspunkt 0 V)");
+        }
     }
-    put(o, L_HEAD, "-> U0 zwischen A und B");
-    sb0(); sa("U0 = phi(A) - phi(B) = "); sU(pA); sa(" - "); scx(pB, "V", 1, 1); sa(" = "); sU(U0); emit(o, L_RESULT);
-    put(o, L_INFO, "(phi = Potential gegen den Bezugspunkt 0 V)");
     put(o, L_HEAD, "3) Ersatzquellen");
     int hatIK = hatRi && cbetr(Ri) > 0;
     cx_t IK = hatIK ? cdiv(U0, Ri) : C(0, 0);
-    sb0(); sa("Spannungsquelle: U0 = "); sU(U0); sa(", "); sa(RiN); sa(" = "); if (hatRi) sZ(Ri); else sa("unendlich"); sa(" in Reihe"); emit(o, L_RESULT);
-    if (hatIK) { sb0(); sa("Stromquelle: IK = "); fa(); sa("U0"); fm(); sa(RiN); fz(); sa(" = "); fa(); sU(U0); fm(); sZ(Ri); fz(); sa(" = "); sI(IK); sa(", "); sa(RiN); sa(" parallel"); emit(o, L_RESULT); }
+    sb0(); sa("Ersatzspannungsquelle: U0 = "); sU(U0); emit(o, L_RESULT);
+    sb0(); sa("   mit "); sa(RiN); sa(" = "); if (hatRi) sZ(Ri); else sa("unendlich"); sa(" in Reihe"); emit(o, L_RESULT);
+    if (hatIK) {
+        sb0(); sa("Ersatzstromquelle: IK = "); fa(); sa("U0"); fm(); sa(RiN); fz(); sa(" = "); fa(); sU(U0); fm(); sZ(Ri); fz(); sa(" = "); sI(IK); emit(o, L_RESULT);
+        sb0(); sa("   mit "); sa(RiN); sa(" = "); sZ(Ri); sa(" parallel"); emit(o, L_RESULT);
+        sb0(); sa("Umrechnen: U0 = IK*"); sa(RiN); sa(",  IK = "); fa(); sa("U0"); fm(); sa(RiN); fz(); sa(",  "); sa(RiN); sa(" = "); fa(); sa("U0"); fm(); sa("IK"); fz(); emit(o, L_INFO);
+    }
     else put(o, L_TEXT, hatRi ? "Ri = 0 -> ideale Spannungsquelle, IK unendlich" : "Ri unendlich -> keine Stromquelle moeglich");
     if (hatIK) {
         ESB.ok = 1; ESB.cap = 0; ESB.U0r = U0.re; ESB.U0i = U0.im; ESB.Rir = Ri.re; ESB.Rii = Ri.im; ESB.IKr = IK.re; ESB.IKi = IK.im;
         put(o, L_INFO, "Ersatzschaltbilder: F3 (ESB)");
     }
+    double RLw = -1, ILw = 0, ULw = 0;
     if (lk >= 0 && hatRi) {
         double w = 2 * PI * s->f;
         const sel_t *le = &s->e[lk];
@@ -1232,16 +1433,23 @@ int sc_ersatz(out_t *o, schaltung_t *s, int cur)
             char zs[12];
             if (le->t == T_R) strcpy(zs, NB[lk]); else if (s->ac) zsym(s, lk, zs); else strcpy(zs, "0");
             cx_t IL = cdiv(U0, cadd(Ri, ZL)), UL = cmul(IL, ZL);
-            sb0(); sa("I = "); fa(); sa("U0"); fm(); sa(RiN); sa(" + "); sa(zs); fz(); sa(" = "); fa(); sU(U0); fm(); sZ(Ri); sZplus(ZL); fz(); sa(" = "); sI(IL); emit(o, L_RESULT);
-            sb0(); sa("U("); sa(NB[lk]); sa(") = I*"); sa(zs); sa(" = "); sU(UL); emit(o, L_RESULT);
+            put(o, L_INFO, "Spannungsquelle: Grundstromkreis");
+            sb0(); sa("I("); sa(NB[lk]); sa(") = "); fa(); sa("U0"); fm(); sa(RiN); sa(" + "); sa(zs); fz(); sa(" = "); fa(); sU(U0); fm(); sZ(Ri); sZplus(ZL); fz(); sa(" = "); sI(IL); emit(o, L_RESULT);
+            sb0(); sa("U("); sa(NB[lk]); sa(") = U0*"); fa(); sa(zs); fm(); sa(RiN); sa(" + "); sa(zs); fz(); sa(" = "); sU(U0); sa("*"); fa(); sZ(ZL); fm(); sZ(Ri); sZplus(ZL); fz(); sa(" = "); sU(UL); emit(o, L_RESULT);
+            if (hatIK && le->t == T_R) {
+                put(o, L_INFO, "Stromquelle: Stromteiler (gleiches Ergebnis)");
+                sb0(); sa("I("); sa(NB[lk]); sa(") = IK*"); fa(); sa(RiN); fm(); sa(RiN); sa(" + "); sa(zs); fz(); sa(" = "); sI(IK); sa("*"); fa(); sZ(Ri); fm(); sZ(Ri); sZplus(ZL); fz(); sa(" = "); sI(IL); emit(o, L_TEXT);
+            }
             if (le->t == T_R) {
                 double a = cbetr(IL), Pq;
+                RLw = le->v; ILw = a; ULw = cbetr(UL);
                 sb0(); sa("P("); sa(NB[lk]); sa(") = I^2*"); sa(NB[lk]); sa(" = "); sv(a * a * le->v, "W"); emit(o, L_RESULT);
                 if (!sc_loese(s, &RT) && quellen_p(s, &RT, &Pq)) {
                     double PL = sc_leistung(&RT, lk);
                     sb0(); sa("Wirkungsgrad: eta = "); fa(); sa("P("); sa(NB[lk]); sa(")"); fm(); sa("P(Quellen)"); fz(); sa(" = ");
                     fa(); sv(PL, "W"); fm(); sv(Pq, "W"); fz(); sa(" = "); sn(100 * PL / Pq); sa(" %"); emit(o, L_RESULT);
                 }
+                if (hatIK) { ESB.hatRL = 1; ESB.RL = le->v; ESB.IL = a; ESB.UL = ULw; }
             }
         }
     }
@@ -1256,6 +1464,20 @@ int sc_ersatz(out_t *o, schaltung_t *s, int cur)
             sb0(); sa("ZL = Zi konjugiert = "); sZ(C(Ri.re, -Ri.im)); emit(o, L_TEXT);
             sb0(); sa("Pmax = "); fa(); sa("|U0|^2"); fm(); sa("4*Re(Zi)"); fz(); sa(" = "); sv(a * a / (4 * Ri.re), "W"); emit(o, L_RESULT);
         }
+    }
+    /* Kennlinie der Ersatzquelle mit Lastgerade */
+    if (hatIK && !s->ac && reell(Ri) && Ri.re > 0) {
+        double u0 = eabs(U0.re), ik = eabs(IK.re);
+        graf_neu(1, "Kennlinie der Ersatzquelle", "I in A", "U in V", 1);
+        GRAF.np = 61;
+        for (int i = 0; i < GRAF.np; i++) { GRAF.x[i] = ik * 1.05 * i / (GRAF.np - 1); double u = u0 - Ri.re * GRAF.x[i]; GRAF.y[0][i] = u < 0 ? -1 : u; }
+        graf_name(0, "U = U0 - Ri*I");
+        if (RLw > 0) {
+            for (int i = 0; i < GRAF.np; i++) { double u = RLw * GRAF.x[i]; GRAF.y[1][i] = u > 1.15 * u0 ? -1 : u; }
+            graf_name(1, "Last U = RL*I"); GRAF.nk = 2;
+            GRAF.apx = ILw; GRAF.apy = ULw;
+        }
+        put(o, L_INFO, "Kennlinie mit Arbeitspunkt: F2 (GRAFIK)");
     }
     sc_loese(s, &RES);
     return 0;
@@ -1337,6 +1559,201 @@ static void xname(const schaltung_t *s, int k, char *b)
 }
 static void sxv(const schaltung_t *s, int k, double v) { if (s->e[k].x == 2) sn(v); else sv(v, EINH[(int)s->e[k].t]); }
 
+/* ---------- Unbekannter Widerstand: Rechenweg aus Ohm, Reihe, parallel, Knoten, Masche ----------
+ * Die Werte (mit Vorzeichen) kommen aus der geloesten Schaltung (RT), hier wird nur der Weg
+ * gesucht: welche Groesse folgt woraus. Am Ende bleiben nur die noetigen Schritte stehen. */
+#define PG_MAXS 160
+typedef struct { short var, nd, dep[8]; char z1[112], z2[112]; } pgs_t;
+static pgs_t PGS[PG_MAXS];
+static int nPGS;
+static short PGU[SC_NN];
+static int pgf(int x) { while (PGU[x] != x) { PGU[x] = PGU[PGU[x]]; x = PGU[x]; } return x; }
+static double PGV[2 * SC_NE];
+static char PGK[2 * SC_NE];
+static short PGW[2 * SC_NE];          /* Schritt, der die Groesse liefert (-1 = gegeben) */
+static void pgj(char *z, int n, ...)
+{
+    va_list ap;
+    va_start(ap, n);
+    z[0] = 0;
+    for (int i = 0; i < n; i++) strncat(z, va_arg(ap, const char *), 111 - strlen(z));
+    va_end(ap);
+}
+static int pg_neu(int var) { if (nPGS >= PG_MAXS) return -1; pgs_t *g = &PGS[nPGS]; memset(g, 0, sizeof *g); g->var = (short)var; return nPGS++; }
+static void pg_dep(int st, int var) { if (PGS[st].nd < 8) PGS[st].dep[PGS[st].nd++] = (short)var; }
+static void pg_fertig(int st, int var) { PGK[var] = 1; PGW[var] = (short)st; }
+static void pgname(int var, char *b)   /* "U(R1)", "I(R2)", Quelle: "Uq1" */
+{
+    int k = var / 2, u = !(var & 1), t = UX_S->e[k].t;
+    if ((t == T_U && u) || (t == T_I && !u)) { strcpy(b, NB[k]); return; }
+    strcpy(b, u ? "U(" : "I("); strcat(b, NB[k]); strcat(b, ")");
+}
+static double pgR(int k) { const sel_t *e = &UX_S->e[k]; return e->t == T_P ? pv(e) : e->v; }
+static void pgz(char *z, const char *t) { strncat(z, t, 111 - strlen(z)); }
+static void pgzv(char *z, double v, const char *u) { char t[48]; efmt(eabs(v), u, t); pgz(z, t); }
+static const char *pgu(int var) { return (var & 1) ? "A" : "V"; }
+
+/* Summenregel: Ziel = Summe der anderen (Masche oder Knoten). koef[i]*x[i] = 0, Ziel ist j */
+static void pg_summe(int st, int nv, const short *vars, const signed char *koef, int j, const char *art)
+{
+    char z1[112] = "", z2[112] = "", n[24];
+    double vt = PGV[vars[j]];
+    int erst = 1;
+    for (int pass = 0; pass < 2; pass++)          /* erst die positiven Glieder */
+        for (int i = 0; i < nv; i++) {
+            if (i == j) continue;
+            double c = -koef[i] * PGV[vars[i]] / koef[j];
+            if (eabs(c) < 1e-15 * (eabs(vt) + 1e-30)) continue;
+            int pos = (c > 0) == (vt > 0);
+            if (pos != !pass) continue;
+            pgname(vars[i], n);
+            pgz(z1, pos ? (erst ? "" : " + ") : (erst ? "-" : " - ")); pgz(z1, n);
+            pgz(z2, pos ? (erst ? "" : " + ") : (erst ? "-" : " - ")); pgzv(z2, PGV[vars[i]], pgu(vars[i]));
+            erst = 0;
+            pg_dep(st, vars[i]);
+        }
+    pgname(vars[j], n);
+    strcpy(PGS[st].z1, n); pgz(PGS[st].z1, " = "); pgz(PGS[st].z1, erst ? "0" : z1); pgz(PGS[st].z1, art);
+    int ein = !erst && !strchr(z1, '+') && !strstr(z1, " - ") && z1[0] != '-';
+    strcpy(PGS[st].z2, "   = ");
+    if (!ein) { pgz(PGS[st].z2, erst ? "0" : z2); pgz(PGS[st].z2, " = "); }
+    pgzv(PGS[st].z2, vt, pgu(vars[j]));
+}
+
+static int pg_loesen(out_t *o, const schaltung_t *s, int ku, int kg, int q, double T)
+{
+    if (s->ac || s->e[ku].t != T_R) return 1;
+    for (int k = 0; k < SC_NE; k++) { int t = s->e[k].t; if (t == T_D || t == T_C || t == T_L) return 1; }
+    if (sc_loese(s, &RT)) return 1;
+    for (int p = 0; p < SC_NN; p++) PGU[p] = (short)p;
+    for (int k = 0; k < SC_NE; k++) if (s->e[k].t == T_W) { int a, b; sc_enden(k, &a, &b); a = pgf(a); b = pgf(b); if (a != b) PGU[a] = (short)b; }
+    short el[SC_NE], na[SC_NE], nb[SC_NE];
+    int ne = 0;
+    nPGS = 0;
+    for (int k = 0; k < SC_NE; k++) {
+        int t = s->e[k].t;
+        PGK[2 * k] = PGK[2 * k + 1] = 0; PGW[2 * k] = PGW[2 * k + 1] = -1;
+        if (t <= T_W) continue;
+        int a, b; sc_enden(k, &a, &b);
+        PGV[2 * k] = csub(RT.pot[a], RT.pot[b]).re; PGV[2 * k + 1] = RT.I[k].re;
+        el[ne] = (short)k; na[ne] = (short)pgf(a); nb[ne] = (short)pgf(b); ne++;
+        if (t == T_U) PGK[2 * k] = 1;
+        if (t == T_I) PGK[2 * k + 1] = 1;
+    }
+    /* Vorgabe */
+    int vg = 2 * kg + (q == 'I');
+    if (q != 'P') PGK[vg] = 1;
+    else {
+        if (kg == ku || !(s->e[kg].t == T_R || s->e[kg].t == T_P)) return 1;
+        double R = pgR(kg);
+        int st = pg_neu(2 * kg + 1);
+        pgj(PGS[st].z1, 5, "I(", NB[kg], ") = sqrt(P/", NB[kg], ")");
+        strcpy(PGS[st].z2, "   = sqrt("); pgzv(PGS[st].z2, T, "W"); pgz(PGS[st].z2, "/"); pgzv(PGS[st].z2, R, "Ohm"); pgz(PGS[st].z2, ") = "); pgzv(PGS[st].z2, PGV[2 * kg + 1], "A");
+        pg_fertig(st, 2 * kg + 1);
+    }
+    int ziel = -1;
+    for (int runde = 0; runde < 60 && ziel < 0; runde++) {
+        int neu = 0;
+        /* Ziel: U und I am gesuchten R bekannt */
+        if (PGK[2 * ku] && PGK[2 * ku + 1]) {
+            int st = pg_neu(-1);
+            if (st < 0) return 1;
+            pgj(PGS[st].z1, 6, NB[ku], " = U(", NB[ku], ")/I(", NB[ku], ")");
+            strcpy(PGS[st].z2, "   = "); pgzv(PGS[st].z2, PGV[2 * ku], "V"); pgz(PGS[st].z2, "/"); pgzv(PGS[st].z2, PGV[2 * ku + 1], "A");
+            pgz(PGS[st].z2, " = "); pgzv(PGS[st].z2, s->e[ku].v, "Ohm");
+            pg_dep(st, 2 * ku); pg_dep(st, 2 * ku + 1);
+            ziel = st;
+            break;
+        }
+        /* Ohm an bekannten Widerstaenden */
+        for (int i = 0; i < ne; i++) {
+            int k = el[i], t = s->e[k].t;
+            if (k == ku || !(t == T_R || t == T_P)) continue;
+            int u = 2 * k, c = u + 1;
+            if (PGK[u] == PGK[c]) continue;
+            int st = pg_neu(PGK[u] ? c : u);
+            if (st < 0) return 1;
+            double R = pgR(k);
+            if (PGK[u]) { pgj(PGS[st].z1, 6, "I(", NB[k], ") = U(", NB[k], ")/", NB[k]);
+                strcpy(PGS[st].z2, "   = "); pgzv(PGS[st].z2, PGV[u], "V"); pgz(PGS[st].z2, "/"); pgzv(PGS[st].z2, R, "Ohm"); pgz(PGS[st].z2, " = "); pgzv(PGS[st].z2, PGV[c], "A");
+                pg_dep(st, u); pg_fertig(st, c); }
+            else { pgj(PGS[st].z1, 7, "U(", NB[k], ") = ", NB[k], "*I(", NB[k], ")");
+                strcpy(PGS[st].z2, "   = "); pgzv(PGS[st].z2, R, "Ohm"); pgz(PGS[st].z2, "*"); pgzv(PGS[st].z2, PGV[c], "A"); pgz(PGS[st].z2, " = "); pgzv(PGS[st].z2, PGV[u], "V");
+                pg_dep(st, c); pg_fertig(st, u); }
+            neu = 1;
+        }
+        if (neu) continue;
+        /* parallel: gleiche Knoten -> gleiche Spannung */
+        for (int i = 0; i < ne && !neu; i++) for (int j = 0; j < ne && !neu; j++) {
+            if (i == j || na[i] == nb[i]) continue;
+            int ki = el[i], kj = el[j];
+            if (!PGK[2 * ki] || PGK[2 * kj]) continue;
+            if (!((na[i] == na[j] && nb[i] == nb[j]) || (na[i] == nb[j] && nb[i] == na[j]))) continue;
+            int st = pg_neu(2 * kj);
+            if (st < 0) return 1;
+            char a_[24], b_[24]; pgname(2 * kj, a_); pgname(2 * ki, b_);
+            pgj(PGS[st].z1, 4, a_, " = ", b_, " (parallel)");
+            strcpy(PGS[st].z2, "   = "); pgzv(PGS[st].z2, PGV[2 * kj], "V");
+            pg_dep(st, 2 * ki); pg_fertig(st, 2 * kj); neu = 1;
+        }
+        if (neu) continue;
+        /* Knoten: alle Stroeme bis auf einen bekannt */
+        for (int nd = 0; nd < SC_NN && !neu; nd++) {
+            if (pgf(nd) != nd) continue;
+            short vars[24]; signed char kf[24]; int nv = 0, unb = -1, nu = 0;
+            for (int i = 0; i < ne && nv < 24; i++) {
+                if (na[i] == nb[i]) continue;
+                int sg = na[i] == nd ? 1 : nb[i] == nd ? -1 : 0;
+                if (!sg) continue;
+                vars[nv] = (short)(2 * el[i] + 1); kf[nv] = (signed char)sg;
+                if (!PGK[vars[nv]]) { unb = nv; nu++; }
+                nv++;
+            }
+            if (nu != 1 || nv < 2) continue;
+            int st = pg_neu(vars[unb]);
+            if (st < 0) return 1;
+            pg_summe(st, nv, vars, kf, unb, nv == 2 ? " (Reihe)" : " (Knoten)");
+            pg_fertig(st, vars[unb]); neu = 1;
+        }
+        if (neu) continue;
+        /* Masche: alle Spannungen bis auf eine bekannt */
+        for (int m = 0; m < RT.M && !neu; m++) {
+            short vars[40]; signed char kf[40]; int nv = 0, unb = -1, nu = 0;
+            for (int i = 0; i < ne && nv < 40; i++) {
+                int sg = ent_von(&RT, el[i], m);
+                if (!sg) continue;
+                vars[nv] = (short)(2 * el[i]); kf[nv] = (signed char)sg;
+                if (!PGK[vars[nv]]) { unb = nv; nu++; }
+                nv++;
+            }
+            if (nu != 1 || nv < 2) continue;
+            int st = pg_neu(vars[unb]);
+            if (st < 0) return 1;
+            pg_summe(st, nv, vars, kf, unb, " (Masche)");
+            pg_fertig(st, vars[unb]); neu = 1;
+        }
+        if (!neu) break;
+    }
+    if (ziel < 0) return 1;
+    /* nur die noetigen Schritte, in Rechen-Reihenfolge */
+    char noetig[PG_MAXS];
+    memset(noetig, 0, sizeof noetig);
+    noetig[ziel] = 1;
+    for (int st = nPGS - 1; st >= 0; st--) {
+        if (!noetig[st]) continue;
+        for (int d = 0; d < PGS[st].nd; d++) { int w = PGW[PGS[st].dep[d]]; if (w >= 0) noetig[w] = 1; }
+    }
+    if (q == 'P') noetig[0] = 1;
+    put(o, L_INFO, "Rechenweg Schritt fuer Schritt (Ohm, Reihe,");
+    put(o, L_INFO, "parallel, Knoten, Masche):");
+    for (int st = 0; st < nPGS; st++) {
+        if (!noetig[st]) continue;
+        sb0(); sa(PGS[st].z1); emit(o, st == ziel ? L_FORMULA : L_FORMULA);
+        sb0(); sa(PGS[st].z2); emit(o, st == ziel ? L_RESULT : L_TEXT);
+    }
+    return 0;
+}
+
 int sc_unbekannte(out_t *o, schaltung_t *s)
 {
     int ku = -1, kg = -1;
@@ -1372,8 +1789,26 @@ int sc_unbekannte(out_t *o, schaltung_t *s)
         if (ok1 && ok2 && U0 > 0 && IK > 0) {
             double Ri = U0 / IK;
             const char *N = NB[ku];
-            sb0(); sa(N); sa(" als Last, der Rest als Ersatzquelle (F4 Ersatz):"); emit(o, L_INFO);
-            sb0(); sa("U0 = "); sv(U0, "V"); sa(",  IK = "); sv(IK, "A"); sa(",  Ri = "); fa(); sa("U0"); fm(); sa("IK"); fz(); sa(" = "); sv(Ri, "Ohm"); emit(o, L_TEXT);
+            sb0(); sa(N); sa(" als Last, der Rest als Ersatzquelle:"); emit(o, L_INFO);
+            int n0 = o->n, formel = 0;
+            S2 = *s; sc_loesche(&S2, ku);
+            SPS = &S2;
+            if (!sp_bauen(&S2, 1)) {        /* Ri und U0 mit Formeln, wenn es geht */
+                int T1 = nfind(a), T2 = nfind(b);
+                if (T1 != T2) {
+                    put(o, L_INFO, "Ri (Quellen = 0):");
+                    int root = sp_reduzieren(o, T1, T2);
+                    if (root >= 0 && eabs(SPN[root].Z.re - Ri) < 1e-6 * Ri) {
+                        sb0(); sa("Ri = "); sa_expr(root, 0); sa(" = "); sv(Ri, "Ohm"); emit(o, L_RESULT);
+                        cx_t Ut;
+                        int nq = 0;
+                        for (int k = 0; k < SC_NE; k++) if (S2.e[k].t == T_U || S2.e[k].t == T_I) nq++;
+                        put(o, L_INFO, "U0 (Last abgetrennt):");
+                        if ((nq == 1 ? !u0_teiler(o, &S2, a, b, "U0", &Ut) : !u0_ueberlagerung(o, &S2, a, b, &Ut)) && eabs(eabs(Ut.re) - U0) < 1e-6 * U0) formel = 1;
+                    }
+                }
+            }
+            if (!formel) { o->n = n0; sb0(); sa("U0 = "); sv(U0, "V"); sa(",  IK = "); sv(IK, "A"); sa(",  Ri = "); fa(); sa("U0"); fm(); sa("IK"); fz(); sa(" = "); sv(Ri, "Ohm"); emit(o, L_TEXT); }
             nr = 0;
             if (q == 'U') {
                 sb0(); sa("U = U0*"); fa(); sa(N); fm(); sa("Ri + "); sa(N); fz(); sa("  ->  "); sa(N); sa(" = "); fa(); sa("Ri*U"); fm(); sa("U0 - U"); fz(); emit(o, L_FORMULA);
@@ -1415,6 +1850,7 @@ int sc_unbekannte(out_t *o, schaltung_t *s)
         }
     }
     /* Fall B: allgemein -> Nullstelle suchen */
+    int nB = o->n, warB = nr < 0;
     if (nr < 0) {
         static double xs[1300], ys[1300];
         int nx = 0;
@@ -1464,6 +1900,12 @@ int sc_unbekannte(out_t *o, schaltung_t *s)
         }
     }
     if (nr <= 0) { sc_wert(s, ku, fld, orig); put(o, L_RESULT, "Keine Loesung: die Vorgabe ist so nicht erreichbar."); return 1; }
+    if (warB && nr == 1 && !fld) {                 /* Weg mit Formeln statt Probieren */
+        static out_t PT;
+        out_clear(&PT);
+        sc_wert(s, ku, fld, roots[0]);
+        if (!pg_loesen(&PT, s, ku, kg, q, T)) { o->n = nB; for (int i = 0; i < PT.n && o->n < MAXLINES; i++) o->l[o->n++] = PT.l[i]; }
+    }
     sb0(); sa("=> "); sa(xn); sa(" = ");
     for (int i = 0; i < nr && i < 3; i++) { if (i) sa("  oder  "); sxv(s, ku, roots[i]); }
     emit(o, L_RESULT);
@@ -1666,12 +2108,18 @@ void sc_hilfe(out_t *o)
         "F1 Wert aendern, F2 x? = Bauteil gesucht (Poti: R/k)",
         "F3 Vorgabe: U, I oder P an einem Bauteil (Messwert).",
         "Jede Rechnung bestimmt dann zuerst x mit Rechenweg.",
+        "F4 Last: Widerstand als Last RL markieren (rot).",
+        "  F5 > F4 Ersatz rechnet dann immer fuer RL.",
         "#F5 Rechnen",
         "F1 Werte  - alle U, I, P, Pfeile im Bild",
         "F2 Masche - Maschenstromverfahren mit Rechenweg",
         "F3 Teiler - Ersatzwiderstand, Spannungs-/Stromteiler",
-        "F4 Ersatz - Ersatzquelle fuer die Last unter dem",
-        "            Cursor oder zwischen Klemme A und B",
+        "F4 Ersatz - Ersatzspannungs-/Ersatzstromquelle fuer",
+        "            RL (oder Cursor, oder Klemme A und B).",
+        "            Formeln: Ri = R1||R2, U0 = Uq*R2/(R1 + R2),",
+        "            mehrere Quellen: Ueberlagerung.",
+        "            F3 ESB: F1/F2 Spannungs-/Stromquelle,",
+        "            F2 Grafik: Kennlinie mit Arbeitspunkt.",
         "F5 Tabelle - Bauteil unter Cursor durchlaufen,",
         "            danach Ausgabe-Bauteil waehlen",
         "F6 2 Mess. - Quelle aus zwei Messungen (U, I)",

@@ -39,6 +39,7 @@ typedef struct {
     sel_t e[SC_NE];
     short gnd, kla, klb;            /* Masse und Klemmen A, B (Punktnummer, -1 = keiner) */
     short ac;                       /* 0 = Gleichstrom, 1 = Wechselstrom */
+    short last;                     /* als Last markierte Kante (heisst dann RL), -1 = keine */
     double f;                       /* Frequenz bei AC */
 } schaltung_t;
 
@@ -72,7 +73,7 @@ typedef struct {
 extern sres_t RES;                  /* letztes Ergebnis (fuer das Bild mit Pfeilen und Maschen) */
 
 /* Ersatzschaltbild der letzten Ersatzquellen-Rechnung (fuer die Zeichnung) */
-typedef struct { int ok, cap; double U0r, U0i, Rir, Rii, IKr, IKi; } esb_t;
+typedef struct { int ok, cap, hatRL; double U0r, U0i, Rir, Rii, IKr, IKi, RL, IL, UL; } esb_t;
 extern esb_t ESB;
 
 /* ---------- Schaltung bearbeiten ---------- */
@@ -86,6 +87,7 @@ int sc_naechste_nr(const schaltung_t *s, int t);
 void sc_setze(schaltung_t *s, int k, int t);    /* Bauteil mit Standardwert setzen */
 int sc_poti(schaltung_t *s, int k);             /* Poti ab Kante k (+ naechste), 0 = ok */
 void sc_loesche(schaltung_t *s, int k);         /* auch den Poti-Partner */
+int sc_last(schaltung_t *s, int k);             /* Kante k als Last markieren/entmarkieren, 1 = markiert */
 void sc_wert(schaltung_t *s, int k, int feld, double v);  /* feld 0 = v, 1 = k (Poti: beide Teile) */
 const char *sc_einheit(int t);
 int sc_leer(const schaltung_t *s);              /* 1 = keine Bauteile */

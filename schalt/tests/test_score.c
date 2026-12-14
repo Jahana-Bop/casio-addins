@@ -40,12 +40,19 @@ int main(void)
     /* LF1: Quellen parallel 4.5 V/2 Ohm || 4.2 V/3 Ohm -> 4.38 V, 1.2 Ohm, 3.65 A, Ausgleichsstrom 60 mA */
     sc_beispiel(&SC, 1);
     RUN("Quellen parallel", sc_ersatz(&O, &SC, -1)); expect("Ri = R12 = 1.2 Ohm"); expect("= 4.38 V"); expect("= 3.65 A");
+    expect("Ueberlagerung"); expect("U0 = U0(Uq1) + U0(Uq2)"); expect("U0 = 2.7 V + 1.68 V = 4.38 V");
     RUN("Quellen parallel Masche", sc_masche(&O, &SC)); expect("I_I = 60 mA"); expect("(R1 + R2)*I_I = Uq1 - Uq2");
 
     /* LF1: belasteter Teiler 10 V, 10/40 Ohm, RL 152 Ohm -> U0 8 V, Ri 8 Ohm, U2 7.6 V */
     sc_beispiel(&SC, 0);
-    RUN("Belasteter Teiler", sc_ersatz(&O, &SC, V(12, 3))); expect("Ri = R12 = 8 Ohm"); expect("U0 = phi(A) - phi(B) = 8 V - 0 V = 8 V");
-    expect("U(R3) = I*R3 = 7.6 V"); expect("Iges = Uq1/Rges = 10 V/50 Ohm = 200 mA");
+    RUN("Belasteter Teiler", sc_ersatz(&O, &SC, V(12, 3))); expect("Ri = R12 = 8 Ohm"); expect("Ri = R1||R2");
+    expect("U0 = U(R2)"); expect("U(R2) = Uq1*R2/(R1 + R2)"); expect("= 10 V*40 Ohm/(40 Ohm + 10 Ohm) = 8 V");
+    expect("U(R3) = U0*R3/(Ri + R3)"); expect("= 7.6 V"); expect("I(R3) = IK*Ri/(Ri + R3)"); expect("IK = U0/Ri = 8 V/8 Ohm = 1 A");
+    if (!ESB.ok || !ESB.hatRL || GRAF.art != 1) { printf("!!! ESB/Kennlinie fehlt\n"); fails++; }
+    /* Last markieren: R3 heisst RL, Ersatz ohne Cursor */
+    if (!sc_last(&SC, V(12, 3))) { printf("!!! sc_last\n"); fails++; }
+    RUN("Belasteter Teiler RL markiert", sc_ersatz(&O, &SC, -1)); expect("Last RL = 152 Ohm"); expect("U(RL) = U0*RL/(Ri + RL)");
+    sc_last(&SC, V(12, 3));
     RUN("Belasteter Teiler: Teiler", sc_teiler(&O, &SC)); expect("Rges = R123"); expect("Stromteiler");
 
     /* LF1: Poti 1k, k = 0.5, welches RL fuer U2 = 2.5 V -> 250 Ohm */
@@ -67,6 +74,7 @@ int main(void)
     /* LF1: Bruecke 60 V; 36/24/12/48 Ohm -> U0 = -24 V, Ri = 24 Ohm, IK = -1 A, I(R5) = 0.6 A */
     sc_beispiel(&SC, 3);
     RUN("Bruecke Ersatz", sc_ersatz(&O, &SC, V(7, 3))); expect("Ri = R1234 = 24 Ohm"); expect("= -24 V"); expect("= -1 A"); expect("= -600 mA");
+    expect("U0 = - U(R1) + U(R3)"); expect("U(R1) = Uq1*R1/(R1 + R2)"); expect("U0 = - 36 V + 12 V = -24 V"); expect("Ri = R1||R2 + R4||R3");
     RUN("Bruecke Masche", sc_masche(&O, &SC)); expect("Regel von Sarrus"); expect("= -600 mA -> 600 mA");
     RUN("Bruecke Teiler", sc_teiler(&O, &SC)); expect("nicht nur mit Reihe/Parallel");
 
@@ -78,13 +86,14 @@ int main(void)
 
     /* LF1: Anpassung, P = Pmax/2 -> RL = 291.42 Ohm oder 8.5786 Ohm */
     sc_beispiel(&SC, 5);
-    RUN("Anpassung RL gesucht", sc_ersatz(&O, &SC, V(9, 3))); expect("=> R2 = 291.42 Ohm  oder  8.5786 Ohm"); expect("Pmax");
+    RUN("Anpassung RL gesucht", sc_ersatz(&O, &SC, V(9, 3))); expect("=> R2 = 291.42 Ohm  oder  8.5786 Ohm"); expect("Ri = R1 = 50 Ohm"); expect("Pmax");
     sc_beispiel(&SC, 5); SC.e[V(9, 3)].x = 0; SC.e[V(9, 3)].gq = 0;
     RUN("Anpassung Tabelle", sc_tabelle(&O, &SC, V(9, 3), 0, 0, 500, 50, V(9, 3))); expect("Groesstes P(R2) = 500 mW bei R2 = 50 Ohm");
 
     /* LF2 Aufg. 2: stromrichtige Messung, U = 1.25 V, I = 0.2 A, RA = 0.5 Ohm -> R = 5.75 Ohm */
     sc_beispiel(&SC, 7);
     RUN("Messung R gesucht", sc_werte(&O, &SC, V(9, 3))); expect("=> R2 = 5.75 Ohm"); expect("Probe: I(R1) = 200 mA");
+    expect("U(R1) = R1*I(R1)"); expect("U(R2) = U(R3) - U(R1) (Masche)"); expect("R2 = U(R2)/I(R2)"); expect("= 1.15 V/200 mA = 5.75 Ohm");
 
     /* LF2 Aufg. 1: Laborkabel je 0.07 Ohm, U = 3.378 V, I = 100 mA -> Rx = 33.64 Ohm */
     sc_neu(&SC); draht(2, 1, 9, 1); draht(9, 1, 9, 5); draht(2, 5, 9, 5); draht(2, 1, 2, 5);
