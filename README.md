@@ -13,6 +13,7 @@ Einzeln:
 | | Add-in | Wofür | Download |
 |---|---|---|---|
 | <img src="schalt/assets-cg/icon-sel.png" width="69"> | **Schaltung** | Schaltung auf dem Bildschirm zeichnen und lösen: Maschensatz, Spannungs-/Stromteiler, Ersatzquelle, Unbekannte aus Messwerten, Wertetabelle mit Graph, Kondensatoren, Wechselstrom | [SCHALT.g3a](../../releases/latest/download/SCHALT.g3a) |
+| <img src="ln2/assets-cg/icon-sel.png" width="69"> | **LF1 LN2** | Nur für den Leistungsnachweis Nr. 2 in LF1, genau wie das Tafelbild: Kenngrößen und Kennlinie von Quellen, Quellen in Reihe und parallel, gemischte Schaltung zum Grundstromkreis, mehrere Quellen, belasteter einstellbarer Teiler, Brücke, Leistung, Anpassung, Wirkungsgrad. Mit eingebautem Schaltung-Zeichnen | [LN2.g3a](../../releases/latest/download/LN2.g3a) |
 | <img src="etlf1/assets-cg/icon-sel.png" width="69"> | **ET LF1** | Elektrotechnik LF1: Schaltungen, Teiler, Poti, Quellen, Leistung, Brücke, Zweipol, Kondensatoren | [ETLF1.g3a](../../releases/latest/download/ETLF1.g3a) |
 | <img src="etlf5/assets-cg/icon-sel.png" width="69"> | **ET LF5** | Magnetisches Feld, Spulen und Induktivität (Zylinder, Ring, Eisenkern, Leitungen), Luftspalt, Kräfte, Induktion, Eisenverluste, Arbeit, Energie, Leistung, Wirkungsgrad | [ETLF5.g3a](../../releases/latest/download/ETLF5.g3a) |
 | <img src="messab/assets-cg/icon-sel.png" width="69"> | **ET LF2** | Messabweichung, Messunsicherheit, Statistik, Histogramm, t-Verteilung, Normalverteilung | [ETLF2.g3a](../../releases/latest/download/ETLF2.g3a) |
@@ -43,11 +44,24 @@ Für ein Update kopiert ihr die neue Datei einfach drüber. **Löschen** geht so
   - *Werte:* alle U, I und P, Stromrichtung als Pfeile im Bild.
   - *Masche:* Maschenstromverfahren. Die Maschen I, II, III findet der Rechner selbst. Er stellt die Gleichungen mit Namen und Zahlen auf, löst sie mit der Cramerschen Regel und rechnet die Zweigströme aus.
   - *Teiler:* Ersatzwiderstand Schritt für Schritt (Reihe und parallel), danach Spannungs- und Stromteiler zurück bis zu jedem Bauteil.
-  - *Ersatz:* Ersatzspannungs- und Ersatzstromquelle für die Last unter dem Cursor (oder zwischen den Klemmen A und B). Dazu R<sub>i</sub>, U<sub>0</sub>, I<sub>K</sub>, Laststrom, Wirkungsgrad und Leistungsanpassung, mit Ersatzschaltbild.
+  - *Ersatz:* Ersatzspannungs- und Ersatzstromquelle für die Last, mit Formeln wie im Unterricht: R<sub>i</sub> = R1‖R2, U<sub>0</sub> = U<sub>q</sub>·R2/(R1 + R2), bei der Brücke U<sub>0</sub> = −U(R1) + U(R3). Bei mehreren Quellen wird überlagert (jede Quelle allein, dann addiert). Dazu I<sub>K</sub>, Laststrom (Spannungs- und Stromteiler), Wirkungsgrad, Leistungsanpassung, Kennlinie mit Arbeitspunkt (F2) und Ersatzschaltbild (F3, mit F1/F2 zwischen Spannungs- und Stromquelle umschalten).
   - *Tabelle:* Ein Bauteil (R, Poti-k, Quelle) wird von … bis … durchlaufen. Ausgegeben werden U, I, P und η eines anderen Bauteils, mit Graph.
   - *2 Messungen:* U<sub>q</sub>, R<sub>i</sub> und I<sub>K</sub> einer Quelle aus zwei Messungen, mit Kennlinie.
+- **Last markieren:** Unter F3 Wert macht F4 „Last“ einen Widerstand zu R<sub>L</sub> (rot). „Ersatz“ rechnet dann immer für diese Last.
 - **Unbekannte:** Unter F3 Wert markiert „x?“ ein Bauteil als gesucht, „Vorgabe“ trägt einen bekannten Wert ein (U, I oder P, z. B. ein Messwert). Der Rechner bestimmt dann x. Beispiele: welches R<sub>L</sub> für eine zulässige Abweichung, welches k am Poti, R aus einer Messschaltung, R<sub>L</sub> für P = P<sub>max</sub>/2 (zwei Lösungen).
 - **Außerdem:** Kondensator-Netze (C<sub>ges</sub>, Ladung, Teilspannungen), Wechselstrom mit Z<sub>L</sub> und Z<sub>C</sub>, Diode mit Schwellspannung. Unter F6 gibt es 12 Beispiele, die meisten aus den LF1/LF2-Aufgaben.
+
+### LF1 LN2: Leistungsnachweis Nr. 2
+Ein schlankes Add-in mit genau den Punkten vom Tafelbild, in derselben Reihenfolge:
+1. **Kenngrößen von Quellen + Kennlinie:** U<sub>Q</sub>, I<sub>K</sub>, R<sub>i</sub> umrechnen (zwei eintragen, das dritte leer lassen), Ersatzspannungs- und Ersatzstromquelle, Kennlinienverhalten, Arbeitspunkt mit R<sub>L</sub>, Kennlinie als Grafik. Dazu Leerlauf + Belastung, zwei Messungen, Belastung bis U<sub>min</sub>.
+2. **Quellen in Reihe und parallel**, Akku-Anlage.
+3. **Gemischte Schaltung (1 Quelle) → Grundstromkreis:** als Formel `R1||R2+R3` eintippen oder zeichnen.
+4. **Mehrere Quellen:** Schaltung zeichnen, Last markieren, Ersatzquelle per Überlagerung.
+5. **Belasteter einstellbarer Spannungsteiler:** Teiler mit R<sub>L</sub>, Poti.
+6. **Brückenschaltung:** Brückenstrom über die Ersatzquelle, R4 für gefordertes I5.
+7. **Leistung, Anpassung, Wirkungsgrad.**
+
+Das Zeichnen ist dasselbe Programm wie „Schaltung“, die gezeichnete Schaltung ist in beiden Add-ins dieselbe.
 
 ### ET LF1: Elektrotechnik Grundlagen
 - **Schaltung als Formel:** Ihr tippt die Schaltung so ein, wie man sie aufschreibt, z. B. `R1||R2+R3`. Dabei ist F1 = R, F2 = `||` (parallel) und `+` = Reihe; Klammern sind erlaubt. Der Rechner zeigt den Rechenweg mit Bruchstrich, etwa R12 = R1·R2/(R1+R2). Gebt ihr eine Spannung oder einen Strom vor, verteilt er alle Teilströme und Teilspannungen. Verhältnisse wie U8/UE gibt er auch als Bruch aus.

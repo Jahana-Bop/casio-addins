@@ -1,0 +1,15 @@
+# Tests am PC (ohne Taschenrechner):  make -f Makefile.tests
+INC = -Isrc -I../schalt/src -I../etlf1/src -I../messab/src -I../src
+test:
+	gcc -std=c99 -Wall -Wextra -fsanitize=address,undefined $(INC) src/lcore.c ../etlf1/src/ecore.c ../messab/src/mcore.c ../src/core.c tests/test_lcore.c -lm -o /tmp/ln2_test && /tmp/ln2_test
+	gcc -std=gnu11 -Wall -Wextra -fsyntax-only -I../tests/stubs $(INC) -I../common src/main.c
+	gcc -std=gnu11 -Wall -Wextra -fsyntax-only -I../tests/stubs $(INC) -I../common -Dmain=schalt_main ../schalt/src/main.c
+	@echo "Rechenkern ok, main.c Syntax ok (mit Ersatz-Headern)."
+
+# Optional: Oberflaeche (mit eingebautem Zeichnen) am PC mit Zufallstasten pruefen
+fuzz:
+	gcc -std=gnu11 -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -I../tests/stubs $(INC) -I../common -Dmain=app_main -c src/main.c -o /tmp/ln2_main.o
+	gcc -std=gnu11 -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -I../tests/stubs $(INC) -I../common -Dmain=schalt_main -c ../schalt/src/main.c -o /tmp/ln2_schalt.o
+	gcc -std=gnu11 -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -I../tests/stubs $(INC) /tmp/ln2_main.o /tmp/ln2_schalt.o ../tests/hostsim/sim_app.c src/lcore.c ../schalt/src/score.c ../etlf1/src/ecore.c ../messab/src/mcore.c ../src/core.c -lm -o /tmp/ln2_sim
+	@for s in $$(seq 1 300); do timeout 30 /tmp/ln2_sim $$s 700 /tmp/ln2_fuzz.sav > /tmp/ln2_fuzz.txt 2>&1 || { echo "Fehler bei Lauf $$s:"; cat /tmp/ln2_fuzz.txt; exit 1; }; done
+	@echo "300 Zufallslaeufe ohne Absturz."

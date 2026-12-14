@@ -188,12 +188,24 @@ jobs:
         working-directory: schalt
         run: fxsdk build-cg
 
+      # ---------- LN2 (LF1 Leistungsnachweis Nr. 2: genau die Punkte vom Tafelbild, mit Zeichnen) ----------
+      - name: LN2 Rechenkern testen
+        id: t_ln2
+        continue-on-error: true
+        timeout-minutes: 3
+        working-directory: ln2
+        run: make -f Makefile.tests || { echo "::error title=LN2-Test fehlgeschlagen::siehe Protokoll"; exit 1; }
+
+      - name: LN2 bauen
+        working-directory: ln2
+        run: fxsdk build-cg
+
       # Alle fertigen Add-ins in einem Download (ohne Ordner, direkt die .g3a-Dateien)
       - name: Add-ins einsammeln
         if: always()
         run: |
           mkdir -p ergebnis
-          cp -v QUADFKT.g3a masche/MASCHE.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a messab/ETLF2.g3a etlf1/ETLF1.g3a etlf5/ETLF5.g3a schalt/SCHALT.g3a ergebnis/ 2>&1 || true
+          cp -v QUADFKT.g3a masche/MASCHE.g3a parabel/PARABEL.g3a mythos/MYTHOS.g3a messab/ETLF2.g3a etlf1/ETLF1.g3a etlf5/ETLF5.g3a schalt/SCHALT.g3a ln2/LN2.g3a ergebnis/ 2>&1 || true
 
       - name: Ergebnis bereitstellen
         if: always()
@@ -213,12 +225,12 @@ jobs:
           steps.t_quadfkt.outcome == 'success' && steps.t_masche.outcome == 'success' &&
           steps.t_parabel.outcome == 'success' && steps.t_messab.outcome == 'success' &&
           steps.t_etlf1.outcome == 'success' && steps.t_etlf5.outcome == 'success' &&
-          steps.t_schalt.outcome == 'success'
+          steps.t_schalt.outcome == 'success' && steps.t_ln2.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd ergebnis
-          test "$(ls *.g3a | wc -l)" -eq 8
+          test "$(ls *.g3a | wc -l)" -eq 9
           zip -j Alle-Addins-fx-CG50.zip *.g3a
           zip -j ClassPad-Programme.zip ../classpad/xcp/*.xcp ../classpad/ANLEITUNG.txt
           {

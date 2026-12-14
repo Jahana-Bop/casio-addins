@@ -822,8 +822,12 @@ int main(void)
     LH = h + 4;
     g_fh = h;
     GY0 = LH + 3 + FH + 6;
-    g_block(&SC, sizeof SC);
-    g_start("\\\\fls0\\SCHALT.sav", 0x5343484C);
+    static int gestartet = 0;          /* in LN2 eingebettet: kann mehrmals aufgerufen werden */
+    if (!gestartet) {
+        gestartet = 1;
+        g_block(&SC, sizeof SC);
+        g_start("\\\\fls0\\SCHALT.sav", 0x5343484C);
+    }
     if (!(SC.f > 0)) lade_beispiel(2);
     MSGON = 0;
     int menue = M_HAUPT;
